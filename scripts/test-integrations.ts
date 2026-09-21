@@ -94,9 +94,11 @@ async function checkPaystack() {
     bad("unreachable", (error as Error).message)
   }
 
-  const pub = process.env.NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY
+  // The app never sends this key to the browser, so it carries no public
+  // prefix. The old prefixed name is still read so an unrenamed .env works.
+  const pub = process.env.PAYSTACK_PUBLIC_KEY ?? process.env.NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY
   if (pub?.startsWith("pk_")) ok("public key present")
-  else bad("public key missing")
+  else console.log("  – public key not set (optional: checkout never uses it)")
 }
 
 function checkOthers() {
