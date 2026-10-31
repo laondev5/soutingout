@@ -1,5 +1,6 @@
 import Link from "next/link"
 import {
+  ArrowRight,
   BedDouble,
   BookOpen,
   Check,
@@ -9,6 +10,7 @@ import {
   MapPin,
   MessageCircle,
   Phone,
+  Plus,
   ShieldCheck,
   Sparkles,
   Star,
@@ -17,6 +19,8 @@ import {
   Wifi,
 } from "lucide-react"
 import { Countdown } from "@/components/cms/Countdown"
+import { StickyCta } from "@/components/cms/StickyCta"
+import { VideoEmbed } from "@/components/cms/VideoEmbed"
 import { buttonVariants } from "@/components/ui/button"
 import { EVENT, formatNaira, whatsappLink } from "@/lib/constants"
 import { cn } from "@/lib/utils"
@@ -38,6 +42,8 @@ export type RenderContext = {
   onDark?: boolean
   /** Supplies the pricingTable widget; omit and that widget renders nothing. */
   pricing?: PricingRow[]
+  /** The editor previews the page, so fixed and scroll-driven widgets stand still. */
+  preview?: boolean
 }
 
 const ALIGN_CLASS: Record<string, string> = {
@@ -106,6 +112,200 @@ function BlockView({ block, context }: { block: Block; context: RenderContext })
     typeof p[key] === "number" ? (p[key] as number) : fallback
 
   switch (block.type) {
+    case "hero": {
+      const facts = pairs(p.facts)
+      const mediaType = str("mediaType", "video")
+      const primaryHref = safeHref(str("primaryHref", "/register"))
+      const secondaryHref = safeHref(str("secondaryHref", "/status"))
+      const imageUrl = str("imageUrl")
+      const caption = str("mediaCaption")
+      // The video-led, stacked hero is the default. "split" keeps the older
+      // copy-beside-video arrangement available from the widget settings.
+      const centered = str("layout", "centered") !== "split"
+
+      const media = (
+        <>
+          {mediaType === "video" ? (
+            <VideoEmbed url={str("videoUrl")} title={str("heading")} className="shadow-2xl" />
+          ) : mediaType === "image" && imageUrl ? (
+            /* eslint-disable-next-line @next/next/no-img-element */
+            <img
+              src={imageUrl}
+              alt={str("imageAlt")}
+              className="aspect-video w-full rounded-2xl border border-white/10 object-cover shadow-2xl"
+            />
+          ) : (
+            <div className="flex aspect-video w-full items-center justify-center rounded-2xl border border-white/10 bg-[radial-gradient(ellipse_at_top_left,#9a3412,#1c0e07_70%)]">
+              <span className="text-center">
+                <span className="block text-5xl font-semibold tracking-tight text-orange-100">
+                  2–4
+                </span>
+                <span className="mt-1 block text-xs uppercase tracking-[0.2em] text-orange-300/70">
+                  October 2026
+                </span>
+              </span>
+            </div>
+          )}
+
+          {caption ? (
+            <p className="mt-3 text-center text-xs text-orange-200/60">{caption}</p>
+          ) : null}
+        </>
+      )
+
+      if (centered) {
+        return (
+          <section className="relative overflow-hidden rounded-[2rem] bg-[#1a0e07] text-orange-50 shadow-[0_30px_80px_-32px_rgba(80,30,0,0.6)] ring-1 ring-white/10">
+            <div aria-hidden className="landing-grid pointer-events-none absolute inset-0 opacity-60" />
+            <div
+              aria-hidden
+              className="pointer-events-none absolute -left-24 -top-24 size-72 rounded-full bg-orange-500/20 blur-3xl"
+            />
+            <div
+              aria-hidden
+              className="pointer-events-none absolute -bottom-32 right-0 size-96 rounded-full bg-amber-400/10 blur-3xl"
+            />
+
+            <div className="relative mx-auto w-full max-w-5xl px-5 py-12 text-center sm:px-10 sm:py-16 lg:py-20">
+              {str("eyebrow") ? (
+                <p className="inline-flex items-center gap-2 rounded-full border border-orange-300/25 bg-orange-300/10 px-3 py-1 text-[11px] font-medium uppercase tracking-[0.16em] text-orange-200">
+                  <span className="size-1.5 rounded-full bg-orange-400" />
+                  {str("eyebrow")}
+                </p>
+              ) : null}
+
+              <h1 className="mx-auto mt-6 max-w-4xl text-[2.5rem] font-semibold leading-[1.05] tracking-tight sm:text-5xl lg:text-6xl">
+                {str("heading")}
+              </h1>
+
+              {str("subheading") ? (
+                <p className="mx-auto mt-5 max-w-2xl text-base leading-relaxed text-orange-100/75 sm:text-lg">
+                  <Inline text={str("subheading")} />
+                </p>
+              ) : null}
+
+              {/* The video is the proof, so it gets the full content width
+                  rather than the narrow half-column of the split layout. */}
+              <div className="mx-auto mt-9 w-full max-w-4xl">{media}</div>
+
+              <div className="mt-8 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center">
+                {primaryHref && str("primaryLabel") ? (
+                  <Action
+                    href={primaryHref}
+                    className="inline-flex h-14 items-center justify-center gap-2 rounded-xl bg-orange-500 px-10 text-base font-semibold text-white shadow-lg shadow-orange-950/40 transition hover:bg-orange-400"
+                  >
+                    {str("primaryLabel")}
+                    <ArrowRight className="size-5" />
+                  </Action>
+                ) : null}
+
+                {secondaryHref && str("secondaryLabel") ? (
+                  <Action
+                    href={secondaryHref}
+                    className="inline-flex h-14 items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/5 px-8 text-sm font-semibold text-white transition hover:bg-white/10"
+                  >
+                    {str("secondaryLabel")}
+                  </Action>
+                ) : null}
+              </div>
+
+              {str("note") ? (
+                <p className="mt-4 text-xs leading-relaxed text-orange-200/60">{str("note")}</p>
+              ) : null}
+
+              {facts.length > 0 ? (
+                <dl className="mt-10 grid grid-cols-1 gap-6 border-t border-white/10 pt-8 text-center sm:grid-cols-3">
+                  {facts.map((fact, i) => (
+                    <div key={i}>
+                      <dt className="text-[10px] font-medium uppercase tracking-[0.14em] text-orange-300/60">
+                        {fact.label}
+                      </dt>
+                      <dd className="mt-1.5 text-sm font-medium text-orange-50">{fact.value}</dd>
+                    </div>
+                  ))}
+                </dl>
+              ) : null}
+            </div>
+          </section>
+        )
+      }
+
+      return (
+        <section className="relative overflow-hidden rounded-[2rem] bg-[#1a0e07] text-orange-50 shadow-[0_30px_80px_-32px_rgba(80,30,0,0.6)] ring-1 ring-white/10">
+          <div aria-hidden className="landing-grid pointer-events-none absolute inset-0 opacity-60" />
+          <div
+            aria-hidden
+            className="pointer-events-none absolute -left-24 -top-24 size-72 rounded-full bg-orange-500/20 blur-3xl"
+          />
+          <div
+            aria-hidden
+            className="pointer-events-none absolute -bottom-32 right-0 size-96 rounded-full bg-amber-400/10 blur-3xl"
+          />
+
+          <div className="relative grid gap-10 p-6 sm:p-10 lg:grid-cols-[1.05fr_0.95fr] lg:items-center lg:p-14">
+            <div className="min-w-0">
+              {str("eyebrow") ? (
+                <p className="inline-flex items-center gap-2 rounded-full border border-orange-300/25 bg-orange-300/10 px-3 py-1 text-[11px] font-medium uppercase tracking-[0.16em] text-orange-200">
+                  <span className="size-1.5 rounded-full bg-orange-400" />
+                  {str("eyebrow")}
+                </p>
+              ) : null}
+
+              <h1 className="mt-5 text-4xl font-semibold leading-[1.05] tracking-tight sm:text-5xl lg:text-[3.4rem]">
+                {str("heading")}
+              </h1>
+
+              {str("subheading") ? (
+                <p className="mt-5 max-w-xl text-base leading-relaxed text-orange-100/75 sm:text-lg">
+                  <Inline text={str("subheading")} />
+                </p>
+              ) : null}
+
+              <div className="mt-8 flex flex-wrap items-center gap-3">
+                {primaryHref && str("primaryLabel") ? (
+                  <Action
+                    href={primaryHref}
+                    className="inline-flex h-12 items-center gap-2 rounded-xl bg-orange-500 px-6 text-sm font-semibold text-white shadow-lg shadow-orange-950/40 transition hover:bg-orange-400"
+                  >
+                    {str("primaryLabel")}
+                    <ArrowRight className="size-4" />
+                  </Action>
+                ) : null}
+
+                {secondaryHref && str("secondaryLabel") ? (
+                  <Action
+                    href={secondaryHref}
+                    className="inline-flex h-12 items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-6 text-sm font-semibold text-white transition hover:bg-white/10"
+                  >
+                    {str("secondaryLabel")}
+                  </Action>
+                ) : null}
+              </div>
+
+              {str("note") ? (
+                <p className="mt-4 text-xs leading-relaxed text-orange-200/60">{str("note")}</p>
+              ) : null}
+
+              {facts.length > 0 ? (
+                <dl className="mt-9 grid grid-cols-1 gap-4 border-t border-white/10 pt-6 sm:grid-cols-3">
+                  {facts.map((fact, i) => (
+                    <div key={i}>
+                      <dt className="text-[10px] font-medium uppercase tracking-[0.14em] text-orange-300/60">
+                        {fact.label}
+                      </dt>
+                      <dd className="mt-1.5 text-sm font-medium text-orange-50">{fact.value}</dd>
+                    </div>
+                  ))}
+                </dl>
+              ) : null}
+            </div>
+
+            <div className="min-w-0">{media}</div>
+          </div>
+        </section>
+      )
+    }
+
     case "heading": {
       const level = str("level", "h2")
       const align = ALIGN_CLASS[str("align", "left")] ?? "text-left"
@@ -253,6 +453,127 @@ function BlockView({ block, context }: { block: Block; context: RenderContext })
       )
     }
 
+    case "pricingCards": {
+      const rows = (context.pricing ?? []).filter(
+        (row) => bool("showSoldOut", true) || row.bedsAvailable > 0
+      )
+      if (rows.length === 0) return null
+
+      const lowest = Math.min(
+        ...rows.filter((row) => !row.isFree).map((row) => row.pricePerPerson)
+      )
+      const ctaHref = safeHref(str("ctaHref", "/register"))
+      const showDescription = bool("showDescription", true)
+
+      return (
+        <div>
+          {str("heading") ? (
+            <h2 className="text-center text-3xl font-semibold tracking-tight sm:text-4xl">
+              {str("heading")}
+            </h2>
+          ) : null}
+
+          {str("intro") ? (
+            <p className="mx-auto mt-4 max-w-2xl text-center text-base leading-relaxed text-muted-foreground">
+              <Inline text={str("intro")} />
+            </p>
+          ) : null}
+
+          <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {rows.map((row, index) => {
+              // Only the first cheapest tier gets the badge; two tiers often
+              // share the same price and two badges would look like an error.
+              const featured =
+                !row.isFree &&
+                row.pricePerPerson === lowest &&
+                rows.findIndex((candidate) => !candidate.isFree && candidate.pricePerPerson === lowest) ===
+                  index
+
+              return (
+                <article
+                  key={row.id}
+                  className={cn(
+                    "relative flex flex-col rounded-2xl border bg-card p-6 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md",
+                    featured && "border-primary ring-1 ring-primary/20"
+                  )}
+                >
+                  {featured ? (
+                    <span className="absolute -top-3 left-5 rounded-full bg-primary px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-primary-foreground">
+                      Most affordable
+                    </span>
+                  ) : null}
+
+                  <h3 className="text-base font-semibold">{row.name}</h3>
+
+                  {showDescription && row.description ? (
+                    <p className="mt-2 flex-1 text-sm leading-relaxed text-muted-foreground">
+                      {row.description}
+                    </p>
+                  ) : (
+                    <div className="flex-1" />
+                  )}
+
+                  <div className="mt-5 flex items-baseline gap-1.5">
+                    <span className="text-2xl font-semibold tracking-tight tabular-nums">
+                      {row.isFree ? "Free" : formatNaira(row.pricePerPerson)}
+                    </span>
+                    <span className="text-xs text-muted-foreground">
+                      {row.pricingMode === "flat" ? "per unit" : "per person"}
+                    </span>
+                  </div>
+
+                  <p
+                    className={cn(
+                      "mt-1.5 text-xs",
+                      row.bedsAvailable === 0
+                        ? "font-medium text-destructive"
+                        : "text-muted-foreground"
+                    )}
+                  >
+                    {row.bedsAvailable === 0
+                      ? "Fully booked"
+                      : `${row.bedsAvailable} bed${row.bedsAvailable === 1 ? "" : "s"} available`}
+                  </p>
+
+                  {ctaHref ? (
+                    <Action
+                      href={ctaHref}
+                      className={cn(
+                        "mt-5 inline-flex h-10 items-center justify-center gap-1.5 rounded-xl px-4 text-sm font-semibold transition",
+                        featured
+                          ? "bg-primary text-primary-foreground hover:bg-primary/90"
+                          : "border bg-background hover:bg-muted"
+                      )}
+                    >
+                      Choose this option
+                    </Action>
+                  ) : null}
+                </article>
+              )
+            })}
+          </div>
+
+          {str("note") ? (
+            <p className="mx-auto mt-6 max-w-2xl text-center text-xs leading-relaxed text-muted-foreground">
+              <Inline text={str("note")} />
+            </p>
+          ) : null}
+
+          {ctaHref && str("ctaLabel") ? (
+            <div className="mt-8 flex justify-center">
+              <Action
+                href={ctaHref}
+                className="inline-flex h-12 items-center gap-2 rounded-xl bg-primary px-6 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90"
+              >
+                {str("ctaLabel")}
+                <ArrowRight className="size-4" />
+              </Action>
+            </div>
+          ) : null}
+        </div>
+      )
+    }
+
     case "pricingTable": {
       const rows = (context.pricing ?? []).filter(
         (row) => bool("showSoldOut", true) || row.bedsAvailable > 0
@@ -289,32 +610,33 @@ function BlockView({ block, context }: { block: Block; context: RenderContext })
     }
 
     case "video": {
-      const embed = embedUrl(str("url"))
-      if (!embed) return null
+      const url = str("url")
+      if (!url.trim()) return null
 
       return (
-        <div className="aspect-video w-full overflow-hidden rounded-xl border">
-          <iframe
-            src={embed}
-            title={str("title", "Video")}
-            className="size-full"
-            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-            allowFullScreen
-          />
-        </div>
+        <figure className="space-y-2">
+          <VideoEmbed url={url} title={str("title", "Video")} />
+          {str("caption") ? (
+            <figcaption className="text-center text-xs text-muted-foreground">
+              {str("caption")}
+            </figcaption>
+          ) : null}
+        </figure>
       )
     }
 
     case "faq": {
       const items = pairs(p.items)
+
       return (
-        <div className="divide-y rounded-xl border">
+        <div className="mx-auto max-w-3xl overflow-hidden rounded-2xl border bg-card shadow-sm">
           {items.map((item, i) => (
-            <details key={i} className="group p-4">
-              <summary className="cursor-pointer text-sm font-medium marker:content-['']">
+            <details key={i} className="group border-b last:border-b-0">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 text-left text-sm font-medium [&::-webkit-details-marker]:hidden">
                 {item.label}
+                <Plus className="size-4 shrink-0 text-muted-foreground transition-transform duration-200 group-open:rotate-45" />
               </summary>
-              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+              <p className="px-5 pb-5 text-sm leading-relaxed text-muted-foreground">
                 <Inline text={item.value} />
               </p>
             </details>
@@ -331,26 +653,70 @@ function BlockView({ block, context }: { block: Block; context: RenderContext })
 
     case "cta": {
       const align = str("align", "center")
+      const primaryHref = safeHref(str("href", "/register"))
+      const secondaryHref = safeHref(str("secondaryHref"))
+      const justify = JUSTIFY_CLASS[align] ?? "justify-center"
+
       return (
-        <div className={cn("rounded-xl border p-6", ALIGN_CLASS[align] ?? "text-center")}>
-          <h3 className="text-xl font-semibold tracking-tight">{str("heading")}</h3>
+        <div
+          className={cn(
+            "relative overflow-hidden rounded-3xl px-6 py-12 text-white shadow-xl sm:px-12",
+            ALIGN_CLASS[align] ?? "text-center"
+          )}
+          style={{
+            backgroundImage:
+              "linear-gradient(135deg, #f97316 0%, #c2410c 55%, #7c2d12 100%)",
+          }}
+        >
+          <div
+            aria-hidden
+            className="pointer-events-none absolute -right-16 -top-16 size-64 rounded-full bg-white/10 blur-2xl"
+          />
+          <div
+            aria-hidden
+            className="pointer-events-none absolute -bottom-24 -left-16 size-72 rounded-full bg-amber-300/10 blur-3xl"
+          />
+
+          {str("heading") ? (
+            <h2 className="relative text-3xl font-semibold tracking-tight sm:text-4xl">
+              {str("heading")}
+            </h2>
+          ) : null}
+
           {str("text") ? (
-            <p className="mx-auto mt-2 max-w-prose text-sm leading-relaxed text-muted-foreground">
+            <p
+              className={cn(
+                "relative mt-4 max-w-xl text-base leading-relaxed text-white/85",
+                align === "center" && "mx-auto"
+              )}
+            >
               <Inline text={str("text")} />
             </p>
           ) : null}
-          {str("label") && safeHref(str("href")) ? (
-            <div className={cn("mt-5 flex", JUSTIFY_CLASS[align] ?? "justify-center")}>
-              <Link
-                href={safeHref(str("href"))!}
-                className={buttonVariants({
-                  variant: str("variant", "default") as "default",
-                  size: "lg",
-                })}
+
+          <div className={cn("relative mt-8 flex flex-wrap gap-3", justify)}>
+            {primaryHref && str("label") ? (
+              <Action
+                href={primaryHref}
+                className="inline-flex h-12 items-center gap-2 rounded-xl bg-white px-6 text-sm font-semibold text-orange-700 shadow-lg transition hover:bg-orange-50"
               >
                 {str("label")}
-              </Link>
-            </div>
+                <ArrowRight className="size-4" />
+              </Action>
+            ) : null}
+
+            {secondaryHref && str("secondaryLabel") ? (
+              <Action
+                href={secondaryHref}
+                className="inline-flex h-12 items-center gap-2 rounded-xl border border-white/30 bg-white/5 px-6 text-sm font-semibold text-white transition hover:bg-white/10"
+              >
+                {str("secondaryLabel")}
+              </Action>
+            ) : null}
+          </div>
+
+          {str("note") ? (
+            <p className="relative mt-5 text-xs text-white/70">{str("note")}</p>
           ) : null}
         </div>
       )
@@ -426,10 +792,12 @@ function BlockView({ block, context }: { block: Block; context: RenderContext })
       const align = str("align", "center")
       return (
         <div className={ALIGN_CLASS[align] ?? "text-center"}>
-          <p className="text-4xl font-semibold tracking-tight tabular-nums">{str("value")}</p>
-          <p className="mt-1 text-sm font-medium">{str("label")}</p>
+          <p className="text-4xl font-semibold tracking-tight tabular-nums sm:text-5xl">
+            {str("value")}
+          </p>
+          <p className="mt-2 text-sm font-medium">{str("label")}</p>
           {str("caption") ? (
-            <p className="mt-0.5 text-xs text-muted-foreground">{str("caption")}</p>
+            <p className="mt-1 text-xs text-muted-foreground">{str("caption")}</p>
           ) : null}
         </div>
       )
@@ -437,18 +805,34 @@ function BlockView({ block, context }: { block: Block; context: RenderContext })
 
     case "quote": {
       const url = str("url")
+      const rating = Math.min(5, Math.max(0, num("rating", 0)))
+      const author = str("author")
+
       return (
-        <figure className="rounded-xl border p-6">
-          <blockquote className="text-base leading-relaxed">
+        <figure className="flex h-full flex-col rounded-2xl border bg-card p-6 shadow-sm">
+          {rating > 0 ? (
+            <div className="flex gap-0.5 text-amber-500" aria-label={`${rating} out of 5 stars`}>
+              {Array.from({ length: rating }).map((_, i) => (
+                <Star key={i} className="size-4 fill-current" />
+              ))}
+            </div>
+          ) : null}
+
+          <blockquote className="mt-4 flex-1 text-base leading-relaxed">
             &ldquo;{str("text")}&rdquo;
           </blockquote>
-          <figcaption className="mt-4 flex items-center gap-3">
+
+          <figcaption className="mt-6 flex items-center gap-3">
             {url ? (
               /* eslint-disable-next-line @next/next/no-img-element */
-              <img src={url} alt="" className="size-9 rounded-full object-cover" />
-            ) : null}
+              <img src={url} alt="" className="size-10 rounded-full object-cover" />
+            ) : (
+              <span className="flex size-10 items-center justify-center rounded-full bg-secondary text-xs font-semibold text-secondary-foreground">
+                {initials(author)}
+              </span>
+            )}
             <span className="text-sm">
-              <span className="block font-medium">{str("author")}</span>
+              <span className="block font-medium">{author}</span>
               {str("role") ? (
                 <span className="block text-xs text-muted-foreground">{str("role")}</span>
               ) : null}
@@ -458,12 +842,59 @@ function BlockView({ block, context }: { block: Block; context: RenderContext })
       )
     }
 
+    case "testimonials": {
+      const items = pairs(p.items)
+      const rating = Math.min(5, Math.max(0, num("rating", 0)))
+      if (items.length === 0) return null
+
+      return (
+        <div>
+          {str("heading") ? (
+            <h2 className="text-center text-3xl font-semibold tracking-tight sm:text-4xl">
+              {str("heading")}
+            </h2>
+          ) : null}
+
+          {str("intro") ? (
+            <p className="mx-auto mt-4 max-w-2xl text-center text-base leading-relaxed text-muted-foreground">
+              <Inline text={str("intro")} />
+            </p>
+          ) : null}
+
+          <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {items.map((item, i) => (
+              <figure key={i} className="flex h-full flex-col rounded-2xl border bg-card p-6 shadow-sm">
+                {rating > 0 ? (
+                  <div className="flex gap-0.5 text-amber-500" aria-label={`${rating} out of 5 stars`}>
+                    {Array.from({ length: rating }).map((_, star) => (
+                      <Star key={star} className="size-4 fill-current" />
+                    ))}
+                  </div>
+                ) : null}
+
+                <blockquote className="mt-4 flex-1 text-sm leading-relaxed text-foreground/90">
+                  &ldquo;{item.value}&rdquo;
+                </blockquote>
+
+                <figcaption className="mt-6 flex items-center gap-3">
+                  <span className="flex size-10 items-center justify-center rounded-full bg-secondary text-xs font-semibold text-secondary-foreground">
+                    {initials(item.label)}
+                  </span>
+                  <span className="text-sm font-medium">{item.label}</span>
+                </figcaption>
+              </figure>
+            ))}
+          </div>
+        </div>
+      )
+    }
+
     case "feature": {
       const Icon = FEATURE_ICONS[str("icon", "Star")] ?? Star
       return (
         <div className="flex gap-3">
-          <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-            <Icon className="size-4.5" />
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+            <Icon className="size-5" />
           </span>
           <div className="min-w-0">
             <h3 className="text-sm font-semibold">{str("heading")}</h3>
@@ -473,6 +904,53 @@ function BlockView({ block, context }: { block: Block; context: RenderContext })
               </p>
             ) : null}
           </div>
+        </div>
+      )
+    }
+
+    case "featureGrid": {
+      const items = Array.isArray(p.items) ? (p.items as unknown[]).map(String).filter(Boolean) : []
+      const columns = Math.min(3, Math.max(1, num("columns", 3)))
+      if (items.length === 0) return null
+
+      return (
+        <div>
+          {str("heading") ? (
+            <h2 className="text-center text-3xl font-semibold tracking-tight sm:text-4xl">
+              {str("heading")}
+            </h2>
+          ) : null}
+
+          {str("intro") ? (
+            <p className="mx-auto mt-4 max-w-2xl text-center text-base leading-relaxed text-muted-foreground">
+              <Inline text={str("intro")} />
+            </p>
+          ) : null}
+
+          <ul
+            className={cn(
+              "mt-10 grid gap-4",
+              columns === 1
+                ? "mx-auto max-w-2xl"
+                : columns === 2
+                  ? "sm:grid-cols-2"
+                  : "sm:grid-cols-2 lg:grid-cols-3"
+            )}
+          >
+            {items.map((item, i) => (
+              <li
+                key={i}
+                className="flex gap-3 rounded-2xl border bg-card p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
+              >
+                <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-full bg-secondary text-secondary-foreground">
+                  <Check className="size-4.5" />
+                </span>
+                <p className="text-sm leading-relaxed text-foreground/90">
+                  <Inline text={item} />
+                </p>
+              </li>
+            ))}
+          </ul>
         </div>
       )
     }
@@ -546,16 +1024,19 @@ function BlockView({ block, context }: { block: Block; context: RenderContext })
     case "steps": {
       const items = pairs(p.items)
       return (
-        <ol className="space-y-4">
+        <ol className="space-y-3">
           {items.map((item, i) => (
-            <li key={i} className="flex gap-3">
-              <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-foreground tabular-nums">
+            <li
+              key={i}
+              className="flex gap-4 rounded-2xl border bg-card p-5 shadow-sm"
+            >
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-semibold text-primary-foreground tabular-nums">
                 {i + 1}
               </span>
               <div className="min-w-0 pt-0.5">
-                <p className="text-sm font-medium">{item.label}</p>
+                <p className="text-sm font-semibold">{item.label}</p>
                 {item.value ? (
-                  <p className="mt-0.5 text-sm leading-relaxed text-muted-foreground">
+                  <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
                     <Inline text={item.value} />
                   </p>
                 ) : null}
@@ -658,6 +1139,19 @@ function BlockView({ block, context }: { block: Block; context: RenderContext })
       )
     }
 
+    case "stickyCta":
+      return (
+        <StickyCta
+          text={str("text")}
+          label={str("label", "Register now")}
+          href={str("href", "/register")}
+          secondaryLabel={str("secondaryLabel") || undefined}
+          secondaryHref={str("secondaryHref") || undefined}
+          showAfter={num("showAfter", 600)}
+          preview={context.preview}
+        />
+      )
+
     default:
       return null
   }
@@ -749,17 +1243,36 @@ function Inline({ text }: { text: string }) {
   )
 }
 
-/** Accept a normal YouTube/Vimeo link and turn it into its embed form. */
-function embedUrl(raw: string): string | null {
-  if (!raw) return null
-
-  const youtube = raw.match(
-    /(?:youtube\.com\/(?:watch\?v=|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/
+/** Two letters for an avatar, from the first two words of a name. */
+function initials(name: string): string {
+  return (
+    name
+      .trim()
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((part) => part[0]?.toUpperCase())
+      .join("") || "★"
   )
-  if (youtube) return `https://www.youtube.com/embed/${youtube[1]}`
+}
 
-  const vimeo = raw.match(/vimeo\.com\/(?:video\/)?(\d+)/)
-  if (vimeo) return `https://player.vimeo.com/video/${vimeo[1]}`
-
-  return null
+/** A link that stays in the app for site paths and opens a new tab otherwise. */
+function Action({
+  href,
+  className,
+  children,
+}: {
+  href: string
+  className?: string
+  children: React.ReactNode
+}) {
+  return /^https?:\/\//.test(href) ? (
+    <a href={href} target="_blank" rel="noopener noreferrer" className={className}>
+      {children}
+    </a>
+  ) : (
+    <Link href={href} className={className}>
+      {children}
+    </Link>
+  )
 }

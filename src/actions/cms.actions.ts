@@ -43,8 +43,7 @@ function tooLarge(value: unknown) {
 
 /** The paths that render each slot, so a publish refreshes the right pages. */
 const AFFECTED_PATHS: Record<string, string[]> = {
-  "home.hero": ["/"],
-  "home.body": ["/"],
+  "home.landing": ["/"],
   "register.welcome": ["/register"],
   "register.fees": ["/register"],
   "register.feeding": ["/register"],

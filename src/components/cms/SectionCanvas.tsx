@@ -286,7 +286,7 @@ function SortableBlock({
       <div className="pointer-events-none">
         <BlockRenderer
           blocks={[{ ...block, visible: true }]}
-          context={{ onDark, pricing }}
+          context={{ onDark, pricing, preview: true }}
           animate={false}
         />
       </div>
