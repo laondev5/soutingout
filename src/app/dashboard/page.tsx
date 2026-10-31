@@ -29,7 +29,7 @@ export default async function DashboardPage() {
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Stat label="Total delegates" value={counts.total} href="/dashboard/delegates" />
         <Stat
-          label="Awaiting payment"
+          label="Not Paid"
           value={counts.pending}
           href="/dashboard/delegates?status=pending"
           tone="warning"

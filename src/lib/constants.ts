@@ -245,6 +245,18 @@ export const ACCOMMODATION_SEED = [
 export const REGISTRATION_STATUSES = ["pending", "confirmed", "cancelled"] as const
 export type RegistrationStatus = (typeof REGISTRATION_STATUSES)[number]
 
+/**
+ * What people see for each registration status. The stored value stays
+ * `pending` — queries, indexes and existing records all key off it — but a
+ * registration only leaves `pending` when a payment is confirmed, so to
+ * anyone reading it the honest name is "Not Paid".
+ */
+export const REGISTRATION_STATUS_LABELS: Record<RegistrationStatus, string> = {
+  pending: "Not Paid",
+  confirmed: "Confirmed",
+  cancelled: "Cancelled",
+}
+
 export const PAYMENT_STATUSES = ["pending", "submitted", "confirmed", "failed"] as const
 export type PaymentStatus = (typeof PAYMENT_STATUSES)[number]
 

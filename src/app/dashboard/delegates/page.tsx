@@ -3,7 +3,12 @@ import { Download } from "lucide-react"
 import { can, requireUser } from "@/lib/permissions"
 import { listDelegates } from "@/lib/delegates"
 import { listAccommodationOptions } from "@/lib/accommodation"
-import { formatNaira, REGISTRATION_STATUSES, type RegistrationStatus } from "@/lib/constants"
+import {
+  formatNaira,
+  REGISTRATION_STATUS_LABELS,
+  REGISTRATION_STATUSES,
+  type RegistrationStatus,
+} from "@/lib/constants"
 import { Badge } from "@/components/ui/badge"
 import { Input } from "@/components/ui/input"
 import { Button, buttonVariants } from "@/components/ui/button"
@@ -77,7 +82,7 @@ export default async function DelegatesPage({ searchParams }: PageProps<"/dashbo
           <option value="all">All statuses</option>
           {REGISTRATION_STATUSES.map((value) => (
             <option key={value} value={value}>
-              {value}
+              {REGISTRATION_STATUS_LABELS[value]}
             </option>
           ))}
         </select>

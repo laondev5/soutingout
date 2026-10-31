@@ -1,5 +1,10 @@
 import { Badge } from "@/components/ui/badge"
-import type { PastoralStatus, PaymentStatus, RegistrationStatus } from "@/lib/constants"
+import {
+  REGISTRATION_STATUS_LABELS,
+  type PastoralStatus,
+  type PaymentStatus,
+  type RegistrationStatus,
+} from "@/lib/constants"
 
 /**
  * One tone per state, each with a dark-mode counterpart. Green means done,
@@ -17,9 +22,9 @@ const TONES = {
 } as const
 
 const REGISTRATION: Record<RegistrationStatus, { label: string; tone: keyof typeof TONES }> = {
-  pending: { label: "Pending", tone: "amber" },
-  confirmed: { label: "Confirmed", tone: "green" },
-  cancelled: { label: "Cancelled", tone: "grey" },
+  pending: { label: REGISTRATION_STATUS_LABELS.pending, tone: "amber" },
+  confirmed: { label: REGISTRATION_STATUS_LABELS.confirmed, tone: "green" },
+  cancelled: { label: REGISTRATION_STATUS_LABELS.cancelled, tone: "grey" },
 }
 
 const PAYMENT: Record<PaymentStatus, { label: string; tone: keyof typeof TONES }> = {

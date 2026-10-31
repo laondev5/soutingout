@@ -11,7 +11,13 @@ import { Textarea } from "@/components/ui/textarea"
 import { ImageUploader, type UploadedImage } from "@/components/ImageUploader"
 import { lookupStatus, submitReceipt, type DelegateStatus } from "@/actions/status.actions"
 import { initializePayment } from "@/actions/payment.actions"
-import { COUNSELING_FORM_URL, EVENT, formatNaira } from "@/lib/constants"
+import {
+  COUNSELING_FORM_URL,
+  EVENT,
+  formatNaira,
+  REGISTRATION_STATUS_LABELS,
+  type RegistrationStatus,
+} from "@/lib/constants"
 
 export function StatusClient({
   paystackEnabled,
@@ -200,8 +206,9 @@ export function StatusClient({
           <h1 className="truncate text-2xl font-semibold tracking-tight">{delegate.fullName}</h1>
           <p className="text-sm text-muted-foreground">{delegate.email}</p>
         </div>
-        <Badge variant={confirmed ? "default" : "outline"} className="shrink-0 capitalize">
-          {delegate.registrationStatus}
+        <Badge variant={confirmed ? "default" : "outline"} className="shrink-0">
+          {REGISTRATION_STATUS_LABELS[delegate.registrationStatus as RegistrationStatus] ??
+            delegate.registrationStatus}
         </Badge>
       </div>
 
