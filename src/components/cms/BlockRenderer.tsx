@@ -154,8 +154,11 @@ function BlockView({ block, context }: { block: Block; context: RenderContext })
       )
 
       if (centered) {
+        // Full-bleed. Horizontally the band can measure the canvas directly;
+        // vertically there is no container unit for the block axis, so it
+        // cancels the section's own gutter variable instead.
         return (
-          <section className="relative overflow-hidden rounded-[2rem] bg-[#1a0e07] text-orange-50 shadow-[0_30px_80px_-32px_rgba(80,30,0,0.6)] ring-1 ring-white/10">
+          <section className="relative mx-[calc(50%_-_50cqw)] -mt-[var(--cms-pad-top,0px)] -mb-[var(--cms-pad-bottom,0px)] overflow-hidden bg-[#1a0e07] text-orange-50">
             <div aria-hidden className="landing-grid pointer-events-none absolute inset-0 opacity-60" />
             <div
               aria-hidden
@@ -166,7 +169,7 @@ function BlockView({ block, context }: { block: Block; context: RenderContext })
               className="pointer-events-none absolute -bottom-32 right-0 size-96 rounded-full bg-amber-400/10 blur-3xl"
             />
 
-            <div className="relative mx-auto w-full max-w-5xl px-5 py-12 text-center sm:px-10 sm:py-16 lg:py-20">
+            <div className="relative w-full px-5 py-12 text-center sm:px-10 sm:py-16 lg:py-20">
               {str("eyebrow") ? (
                 <p className="inline-flex items-center gap-2 rounded-full border border-orange-300/25 bg-orange-300/10 px-3 py-1 text-[11px] font-medium uppercase tracking-[0.16em] text-orange-200">
                   <span className="size-1.5 rounded-full bg-orange-400" />
@@ -174,19 +177,18 @@ function BlockView({ block, context }: { block: Block; context: RenderContext })
                 </p>
               ) : null}
 
-              <h1 className="mx-auto mt-6 max-w-4xl text-[2.5rem] font-semibold leading-[1.05] tracking-tight sm:text-5xl lg:text-6xl">
+              <h1 className="mx-auto mt-6 max-w-5xl text-[2.5rem] font-semibold leading-[1.05] tracking-tight sm:text-5xl lg:text-6xl">
                 {str("heading")}
               </h1>
 
               {str("subheading") ? (
-                <p className="mx-auto mt-5 max-w-2xl text-base leading-relaxed text-orange-100/75 sm:text-lg">
+                <p className="mx-auto mt-5 max-w-3xl text-base leading-relaxed text-orange-100/75 sm:text-lg">
                   <Inline text={str("subheading")} />
                 </p>
               ) : null}
 
-              {/* The video is the proof, so it gets the full content width
-                  rather than the narrow half-column of the split layout. */}
-              <div className="mx-auto mt-9 w-full max-w-4xl">{media}</div>
+              {/* Full width: the video is the proof, so it takes the whole band. */}
+              <div className="mt-9 w-full">{media}</div>
 
               <div className="mt-8 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center">
                 {primaryHref && str("primaryLabel") ? (
@@ -231,7 +233,7 @@ function BlockView({ block, context }: { block: Block; context: RenderContext })
       }
 
       return (
-        <section className="relative overflow-hidden rounded-[2rem] bg-[#1a0e07] text-orange-50 shadow-[0_30px_80px_-32px_rgba(80,30,0,0.6)] ring-1 ring-white/10">
+        <section className="relative mx-[calc(50%_-_50cqw)] -mt-[var(--cms-pad-top,0px)] -mb-[var(--cms-pad-bottom,0px)] overflow-hidden bg-[#1a0e07] text-orange-50">
           <div aria-hidden className="landing-grid pointer-events-none absolute inset-0 opacity-60" />
           <div
             aria-hidden
