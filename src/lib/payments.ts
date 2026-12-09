@@ -1,4 +1,5 @@
 import mongoose from "mongoose"
+import { after } from "next/server"
 import {
   AccommodationModel,
   BookingModel,
@@ -136,6 +137,26 @@ export async function confirmPayment(input: {
       statusToken: fresh.statusToken ?? "",
     })
     await trySendEmail({ to: fresh.email, ...message })
+  }
+
+  // Mirror the booking onto the LFF Accommodation platform so its dashboard
+  // and occupancy stay in step. Runs after the response; a platform outage
+  // records a sync error on the delegate and never blocks the confirmation.
+  const confirmedDelegateId = String(delegate._id)
+  const pushBooking = async () => {
+    try {
+      const { pushDelegateBooking } = await import("@/lib/accommodation-crm")
+      await pushDelegateBooking(confirmedDelegateId)
+    } catch (error) {
+      console.error("Accommodation booking push failed", error)
+    }
+  }
+
+  try {
+    after(pushBooking)
+  } catch {
+    // Outside a request scope (a script invoking reconciliation directly).
+    await pushBooking()
   }
 
   return {

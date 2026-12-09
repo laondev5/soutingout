@@ -25,9 +25,14 @@ export default async function DashboardLayout({ children }: LayoutProps<"/dashbo
     nav.push({ href: "/dashboard/import", label: "Import", icon: "import" })
   }
 
+  if (can(user, "inbox.view")) {
+    nav.push({ href: "/dashboard/inbox", label: "Inbox", icon: "inbox" })
+  }
+
   if (user.role === "super_admin") {
     nav.push(
       { href: "/dashboard/accommodations", label: "Accommodation", icon: "accommodation" },
+      { href: "/dashboard/bot", label: "WhatsApp bot", icon: "bot" },
       { href: "/dashboard/cms", label: "Page content", icon: "cms" },
       { href: "/dashboard/form-builder", label: "Form builder", icon: "formBuilder" },
       { href: "/dashboard/admins", label: "Sub-admins", icon: "admins" },

@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useTransition } from "react"
+import Link from "next/link"
 import { CheckCircle2, Clock, CreditCard, Loader2, Search } from "lucide-react"
 import { toast } from "sonner"
 import { Button, buttonVariants } from "@/components/ui/button"
@@ -12,7 +13,6 @@ import { ImageUploader, type UploadedImage } from "@/components/ImageUploader"
 import { lookupStatus, submitReceipt, type DelegateStatus } from "@/actions/status.actions"
 import { initializePayment } from "@/actions/payment.actions"
 import {
-  COUNSELING_FORM_URL,
   EVENT,
   formatNaira,
   REGISTRATION_STATUS_LABELS,
@@ -115,18 +115,17 @@ export function StatusClient({
         return
       }
 
-      toast.success("Receipt sent. Taking you to the counseling form…")
+      toast.success("Receipt sent. We'll confirm it shortly.")
       setReceipts([])
       setNote("")
       setDelegate({ ...delegate, hasPendingReceipt: true })
 
-      // Sending the receipt is the moment a transfer-payer has "paid" as far
-      // as this app can tell, so it is where they get sent on to the
-      // counseling form — the same place a card payer lands after checkout.
-      // Delayed just enough that the confirmation is actually read first.
+      // The receipt is not a confirmation — a sub-admin still has to match it
+      // against the bank. Send them back to their own status page to wait,
+      // rather than skipping ahead to the counseling form.
       window.setTimeout(() => {
-        window.location.href = COUNSELING_FORM_URL
-      }, 1800)
+        window.location.href = `/status/${delegate.statusToken}`
+      }, 1600)
     })
   }
 
@@ -234,14 +233,12 @@ export function StatusClient({
           <p className="text-xs text-muted-foreground">
             Bring both codes with you to {EVENT.venue}.
           </p>
-          <a
-            href={COUNSELING_FORM_URL}
-            target="_blank"
-            rel="noopener noreferrer"
+          <Link
+            href={`/status/${delegate.statusToken}/congrats`}
             className={buttonVariants({ className: "w-full" })}
           >
-            Continue to the counseling form
-          </a>
+            Continue
+          </Link>
         </div>
       ) : null}
 

@@ -14,8 +14,8 @@ import { connectDB } from "@/lib/mongoose"
 import { can, canAccessDelegate, requireUser } from "@/lib/permissions"
 import { assignDelegate, type AssignableRole } from "@/lib/assignment"
 import { confirmPayment, reissueAccommodationCode } from "@/lib/payments"
-import { bedsAvailableFor } from "@/lib/accommodation"
-import { fitsParty, quote } from "@/lib/pricing"
+import { accommodationProblem, availabilityFor } from "@/lib/accommodation"
+import { fitsParty, partyGenderSplit, quote } from "@/lib/pricing"
 import { generateReference } from "@/lib/paystack"
 import { logActivity } from "@/lib/activity-log"
 import {
@@ -238,11 +238,15 @@ export async function updateDelegate(input: {
     }
   }
 
-  // ── Reprice ────────────────────────────────────────────────────────
+  // ── Reprice and re-pack the party ─────────────────────────────────
+  // Changing who is coming — or their gender — can alter both what is owed
+  // and how many men's and women's beds the party now needs.
 
   const repriced = Boolean(changed.comingWith) || Boolean(changed.additionalServices)
+  const partyChanged =
+    Boolean(changed.comingWith) || Boolean(changed.companions) || Boolean(changed.gender)
 
-  if (repriced) {
+  if (repriced || partyChanged) {
     const accommodation = delegate.accommodationId
       ? await AccommodationModel.findById(delegate.accommodationId)
       : null
@@ -275,31 +279,51 @@ export async function updateDelegate(input: {
       status: { $in: ["held", "confirmed"] },
     })
 
-    if (accommodation && booking && priced.bedsRequired !== booking.beds) {
-      const extra = priced.bedsRequired - booking.beds
+    if (accommodation && booking) {
+      const split = partyGenderSplit({
+        gender: delegate.gender,
+        comingWith: delegate.comingWith,
+        partnerGender: delegate.companions[0]?.gender,
+        familyGenders: delegate.companions.map((companion) => companion.gender),
+      })
 
-      if (extra > 0) {
-        // This delegate's own beds are already counted as taken, so the room
-        // to check for is only the difference.
-        const available = await bedsAvailableFor(accommodation._id)
-        if (available < extra) {
-          return {
-            ok: false,
-            error: `${accommodation.name} only has ${available} bed${available === 1 ? "" : "s"} left — not enough for a party of ${priced.partySize}.`,
-          }
-        }
+      const extraBeds = priced.bedsRequired - booking.beds
+      const needsMoreBeds =
+        extraBeds > 0 ||
+        split.male > (booking.bedsMale ?? 0) ||
+        split.female > (booking.bedsFemale ?? 0)
+
+      // Shrinking a party is always allowed; only a party that needs more
+      // space has to clear the shared-room rule.
+      if (needsMoreBeds) {
+        const availability = await availabilityFor(accommodation._id, {
+          excludeDelegateId: delegate._id,
+        })
+        const problem = accommodationProblem({
+          name: accommodation.name,
+          pricingMode: (accommodation.pricingMode ?? "per_person") as "per_person" | "flat",
+          capacityPerUnit: accommodation.capacityPerUnit ?? 1,
+          genderPolicy: accommodation.genderPolicy,
+          availability,
+          split,
+          partySize: priced.partySize,
+          bedsRequired: priced.bedsRequired,
+        })
+        if (problem) return { ok: false, error: problem }
       }
 
       // Held bookings are not in `bedsReserved` yet, so only a confirmed one
       // moves the counter.
-      if (booking.status === "confirmed") {
+      if (booking.status === "confirmed" && extraBeds !== 0) {
         await AccommodationModel.updateOne(
           { _id: accommodation._id },
-          { $inc: { bedsReserved: extra } }
+          { $inc: { bedsReserved: extraBeds } }
         )
       }
 
       booking.beds = priced.bedsRequired
+      booking.bedsMale = split.male
+      booking.bedsFemale = split.female
     }
 
     if (booking) {
@@ -519,13 +543,27 @@ export async function changeAccommodation(input: {
     }
   }
 
-  const available = await bedsAvailableFor(accommodation._id)
-  if (available < priced.bedsRequired) {
-    return {
-      ok: false,
-      error: `${accommodation.name} does not have room for ${priced.bedsRequired} more.`,
-    }
-  }
+  const split = partyGenderSplit({
+    gender: delegate.gender,
+    comingWith: delegate.comingWith,
+    partnerGender: delegate.companions[0]?.gender,
+    familyGenders: delegate.companions.map((companion) => companion.gender),
+  })
+
+  const availability = await availabilityFor(accommodation._id, {
+    excludeDelegateId: delegate._id,
+  })
+  const problem = accommodationProblem({
+    name: accommodation.name,
+    pricingMode: accommodationShape.pricingMode,
+    capacityPerUnit: accommodationShape.capacityPerUnit,
+    genderPolicy: accommodation.genderPolicy,
+    availability,
+    split,
+    partySize: priced.partySize,
+    bedsRequired: priced.bedsRequired,
+  })
+  if (problem) return { ok: false, error: problem }
 
   const booking = await BookingModel.findOne({
     delegateId: delegate._id,
@@ -547,6 +585,8 @@ export async function changeAccommodation(input: {
 
     booking.accommodationId = accommodation._id
     booking.beds = priced.bedsRequired
+    booking.bedsMale = split.male
+    booking.bedsFemale = split.female
     booking.unitPrice = accommodation.pricePerPerson
     booking.amount = priced.accommodationTotal
     await booking.save()

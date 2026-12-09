@@ -7,12 +7,14 @@ import {
   Activity,
   BedDouble,
   Blocks,
+  Bot,
   FormInput,
   ChartNoAxesColumn,
   CreditCard,
   LayoutDashboard,
   LogOut,
   Menu,
+  MessageCircle,
   Upload,
   UserRound,
   Users,
@@ -39,6 +41,8 @@ export type NavIcon =
   | "activity"
   | "cms"
   | "formBuilder"
+  | "inbox"
+  | "bot"
 
 const ICONS: Record<NavIcon, React.ComponentType<{ className?: string }>> = {
   overview: LayoutDashboard,
@@ -52,6 +56,8 @@ const ICONS: Record<NavIcon, React.ComponentType<{ className?: string }>> = {
   activity: Activity,
   cms: Blocks,
   formBuilder: FormInput,
+  inbox: MessageCircle,
+  bot: Bot,
 }
 
 export function DashboardShell({
@@ -66,7 +72,10 @@ export function DashboardShell({
   const pathname = usePathname()
 
   // Routes that lay out their own full-width workspace.
-  const wide = pathname.startsWith("/dashboard/cms") || pathname.startsWith("/dashboard/form-builder")
+  const wide =
+    pathname.startsWith("/dashboard/cms") ||
+    pathname.startsWith("/dashboard/form-builder") ||
+    pathname.startsWith("/dashboard/inbox")
   const [open, setOpen] = useState(false)
 
   function isActive(href: string) {

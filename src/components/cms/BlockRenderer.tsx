@@ -138,10 +138,10 @@ function BlockView({ block, context }: { block: Block; context: RenderContext })
             <div className="flex aspect-video w-full items-center justify-center rounded-2xl border border-white/10 bg-[radial-gradient(ellipse_at_top_left,#9a3412,#1c0e07_70%)]">
               <span className="text-center">
                 <span className="block text-5xl font-semibold tracking-tight text-orange-100">
-                  2–4
+                  22–24
                 </span>
                 <span className="mt-1 block text-xs uppercase tracking-[0.2em] text-orange-300/70">
-                  October 2026
+                  January 2027
                 </span>
               </span>
             </div>
@@ -187,9 +187,8 @@ function BlockView({ block, context }: { block: Block; context: RenderContext })
                 </p>
               ) : null}
 
-              {/* Full width: the video is the proof, so it takes the whole band. */}
-              <div className="mt-9 w-full">{media}</div>
-
+              {/* The call to action comes before the video: the promise sells the
+                  click, the video is the proof for anyone who needs it. */}
               <div className="mt-8 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center">
                 {primaryHref && str("primaryLabel") ? (
                   <Action
@@ -204,7 +203,7 @@ function BlockView({ block, context }: { block: Block; context: RenderContext })
                 {secondaryHref && str("secondaryLabel") ? (
                   <Action
                     href={secondaryHref}
-                    className="inline-flex h-14 items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/5 px-8 text-sm font-semibold text-white transition hover:bg-white/10"
+                    className="inline-flex h-12 items-center justify-center gap-2 rounded-xl px-6 text-sm font-medium text-orange-200/80 underline-offset-4 transition hover:text-white hover:underline"
                   >
                     {str("secondaryLabel")}
                   </Action>
@@ -214,6 +213,8 @@ function BlockView({ block, context }: { block: Block; context: RenderContext })
               {str("note") ? (
                 <p className="mt-4 text-xs leading-relaxed text-orange-200/60">{str("note")}</p>
               ) : null}
+
+              <div className="mt-10 w-full">{media}</div>
 
               {facts.length > 0 ? (
                 <dl className="mt-10 grid grid-cols-1 gap-6 border-t border-white/10 pt-8 text-center sm:grid-cols-3">

@@ -57,6 +57,15 @@ export type DashboardEvent =
       amount?: number
     }
   | { type: "delegate.assigned"; delegateId: string; toUserId: string; fullName?: string }
+  | {
+      type: "whatsapp.message"
+      conversationId: string
+      direction: "in" | "out"
+      preview: string
+      unreadCount: number
+    }
+  | { type: "whatsapp.status"; conversationId: string; status: "bot" | "human" | "closed" }
+  | { type: "whatsapp.ticks"; conversationId: string }
 
 /**
  * Fire-and-forget. Realtime is a convenience on top of the data that is

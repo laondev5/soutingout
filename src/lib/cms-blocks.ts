@@ -105,10 +105,10 @@ export const BLOCK_SPECS: Record<BlockType, BlockSpec> = {
     icon: "Sparkles",
     defaults: {
       layout: "centered",
-      eyebrow: "Registration is open · 2–4 October 2026 · Kaduna",
+      eyebrow: "Registration is open · 22–24 January 2027 · Kaduna",
       heading: "Three days that will reorder your walk with God.",
       subheading:
-        "The October 2026 Kaduna Mega Sorting Out is a life-transforming spiritual encounter — worship, the Word and impartation with hundreds of believers at Alheri Prayer Village.",
+        "The January 2027 Kaduna Mega Sorting Out is a life-transforming spiritual encounter — worship, the Word and impartation with hundreds of believers at Alheri Prayer Village.",
       primaryLabel: "Reserve your place",
       primaryHref: "/register",
       secondaryLabel: "Check my registration",
@@ -120,7 +120,7 @@ export const BLOCK_SPECS: Record<BlockType, BlockSpec> = {
       mediaCaption: "Watch: what to expect at Sorting Out",
       note: "Registration takes about five minutes. You choose your accommodation in the same form.",
       facts: [
-        { label: "When", value: "Fri 2 – Sun 4 October 2026" },
+        { label: "When", value: "Fri 22 – Sun 24 January 2027" },
         { label: "Where", value: "Alheri Prayer Village, Kaduna" },
         { label: "Host", value: "Rev. PJA Olaiya" },
       ],
@@ -301,7 +301,7 @@ export const BLOCK_SPECS: Record<BlockType, BlockSpec> = {
     icon: "LayoutGrid",
     defaults: {
       items: [
-        { label: "Date", value: "Friday 2nd – Sunday 4th October 2026" },
+        { label: "Date", value: "Friday 22nd – Sunday 24th January 2027" },
         { label: "Venue", value: "Alheri Prayer Village, Kaduna" },
       ],
       columns: 3,
@@ -630,7 +630,7 @@ export const BLOCK_SPECS: Record<BlockType, BlockSpec> = {
         key: "target",
         label: "Counts down to",
         kind: "text",
-        placeholder: "2026-10-02",
+        placeholder: "2027-01-22",
         help: "A date, written as YYYY-MM-DD.",
       },
       ALIGN,
@@ -672,8 +672,8 @@ export const BLOCK_SPECS: Record<BlockType, BlockSpec> = {
     defaults: {
       caption: "",
       items: [
-        { label: "Arrival", value: "Friday, 2nd October" },
-        { label: "Departure", value: "Sunday, 4th October" },
+        { label: "Arrival", value: "Friday, 22nd January" },
+        { label: "Departure", value: "Sunday, 24th January" },
       ],
     },
     props: [
@@ -773,7 +773,7 @@ export const CMS_SECTIONS = [
     slug: "home.landing",
     name: "Landing page — everything",
     description:
-      "The whole home page: hero and video, social proof, benefits, steps, live prices, testimonials, FAQs and the closing CTA. Drag sections or widgets to reorder them. The landing video is the Hero widget’s “Video URL”.",
+      "Every block on the home page: hero and video, why come, key facts, the registration steps, live prices with what each fee covers, FAQs, the closing call to action and the sticky register bar. Drag to reorder or edit any of it. The landing video is the Hero widget’s “Video URL”.",
     onDark: false,
   },
   {

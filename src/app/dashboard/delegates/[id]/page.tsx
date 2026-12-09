@@ -12,6 +12,7 @@ import { Badge } from "@/components/ui/badge"
 import { StatusBadge, PaymentStatusBadge } from "@/components/dashboard/StatusBadge"
 import { DelegatePanel } from "@/components/dashboard/DelegatePanel"
 import { DelegateDetailsCard } from "@/components/dashboard/DelegateDetailsCard"
+import { AccommodationPushStatus } from "@/components/dashboard/AccommodationPushStatus"
 
 export default async function DelegateDetailPage({
   params,
@@ -28,7 +29,9 @@ export default async function DelegateDetailPage({
 
   const [accommodation, payments, assignments, subAdmins, accommodations] = await Promise.all([
     delegate.accommodationId
-      ? AccommodationModel.findById(delegate.accommodationId).select("name codePrefix").lean()
+      ? AccommodationModel.findById(delegate.accommodationId)
+          .select("name codePrefix source")
+          .lean()
       : null,
     PaymentModel.find({ delegateId: delegate._id }).sort({ createdAt: -1 }).lean(),
     AssignmentModel.find({ delegateId: delegate._id }).sort({ createdAt: -1 }).limit(10).lean(),
@@ -217,6 +220,17 @@ export default async function DelegateDetailPage({
               </p>
             </CardContent>
           </Card>
+
+          {accommodation?.source === "accommodation_crm" ||
+          delegate.accommodationBookingCode ||
+          delegate.accommodationSyncError ? (
+            <AccommodationPushStatus
+              delegateId={String(delegate._id)}
+              code={delegate.accommodationBookingCode ?? null}
+              status={delegate.accommodationBookingStatus ?? null}
+              error={delegate.accommodationSyncError ?? null}
+            />
+          ) : null}
 
           <DelegatePanel
             delegateId={String(delegate._id)}

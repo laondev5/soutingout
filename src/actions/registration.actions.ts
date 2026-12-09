@@ -3,8 +3,8 @@
 import { AccommodationModel, BookingModel, DelegateModel } from "@/lib/db-models"
 import { connectDB } from "@/lib/mongoose"
 import { registrationSchema, type RegistrationInput } from "@/lib/registration-schema"
-import { bedsAvailableFor } from "@/lib/accommodation"
-import { fitsParty, quote } from "@/lib/pricing"
+import { accommodationProblem, availabilityFor } from "@/lib/accommodation"
+import { fitsParty, partyGenderSplit, quote } from "@/lib/pricing"
 import { autoAssignNewDelegate } from "@/lib/assignment"
 import { trySendEmail } from "@/lib/email"
 import { registrationReceivedEmail } from "@/lib/email-templates"
@@ -97,14 +97,29 @@ export async function submitRegistration(
     }
   }
 
-  const available = await bedsAvailableFor(accommodation._id)
-  if (available < priced.bedsRequired) {
-    return {
-      ok: false,
-      error: `${accommodation.name} no longer has room for ${priced.bedsRequired} ${
-        priced.bedsRequired === 1 ? "person" : "people"
-      }. Please choose another accommodation.`,
-    }
+  const split = partyGenderSplit({
+    gender: values.gender,
+    comingWith: values.comingWith,
+    partnerGender: values.partnerGender,
+    familyGenders: [values.familyMember1Gender, values.familyMember2Gender, values.familyMember3Gender],
+  })
+
+  // The stepper hides tiers that cannot take the party's gender mix, but the
+  // server is the place a room-segregation rule actually has to hold.
+  const availability = await availabilityFor(accommodation._id)
+  const problem = accommodationProblem({
+    name: accommodation.name,
+    pricingMode: accommodationShape.pricingMode,
+    capacityPerUnit: accommodationShape.capacityPerUnit,
+    genderPolicy: accommodation.genderPolicy,
+    availability,
+    split,
+    partySize: priced.partySize,
+    bedsRequired: priced.bedsRequired,
+  })
+
+  if (problem) {
+    return { ok: false, error: problem }
   }
 
   // One email can register more than one delegate — a parent registering
@@ -139,6 +154,8 @@ export async function submitRegistration(
     delegateId: delegate._id,
     accommodationId: accommodation._id,
     beds: priced.bedsRequired,
+    bedsMale: split.male,
+    bedsFemale: split.female,
     unitPrice: accommodation.pricePerPerson,
     amount: priced.accommodationTotal,
     status: "held",

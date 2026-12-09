@@ -11,7 +11,7 @@ import { connectDB } from "@/lib/mongoose"
 import { generateStatusToken } from "@/lib/status-token"
 import { LogoLockup } from "@/components/Logo"
 import { WhatsAppButton } from "@/components/WhatsAppButton"
-import { COUNSELING_FORM_URL, EVENT } from "@/lib/constants"
+import { EVENT } from "@/lib/constants"
 
 export const metadata: Metadata = {
   title: "Check your status",
@@ -59,7 +59,7 @@ export default async function StatusPage({ searchParams }: PageProps<"/status">)
         }
 
         if (delegate.registrationStatus === "confirmed") {
-          redirect(COUNSELING_FORM_URL)
+          redirect(`/status/${token}/congrats`)
         }
 
         redirect(`/status/${token}`)
