@@ -33,8 +33,8 @@ async function run() {
   // Send a real template so the actual layout is what gets checked.
   const message = paymentConfirmedEmail({
     fullName: "Test Delegate",
-    lffId: "LFF-KMS26-0001",
-    accommodationCode: "GEN-KMS26-0001",
+    lffId: "LFF-KMS27-0001",
+    accommodationCode: "GEN-KMS27-0001",
     accommodationName: "General hostels",
     amountPaid: 35_000,
     balance: 0,

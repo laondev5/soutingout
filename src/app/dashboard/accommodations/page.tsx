@@ -8,6 +8,8 @@ import {
 } from "@/components/dashboard/AccommodationManager"
 import type { PricingMode } from "@/lib/constants"
 import { readView } from "@/lib/list-params"
+import { bedsTakenFor } from "@/lib/accommodation"
+import { getIntegrationView, type IntegrationView } from "@/lib/accommodation-crm"
 
 // Bed counts move as people register, so this page is never cached.
 export const dynamic = "force-dynamic"
@@ -19,18 +21,19 @@ export default async function AccommodationsPage({
   const params = await searchParams
   await connectDB()
 
-  const [accommodations, held] = await Promise.all([
+  const [accommodations, held, integration] = await Promise.all([
     AccommodationModel.find({}).sort({ sortOrder: 1, name: 1 }).lean(),
     BookingModel.aggregate<{ _id: unknown; beds: number }>([
       { $match: { status: "held" } },
       { $group: { _id: "$accommodationId", beds: { $sum: "$beds" } } },
     ]),
+    getIntegrationView().catch((): IntegrationView | null => null),
   ])
 
   const heldByAccommodation = new Map(held.map((row) => [String(row._id), row.beds]))
 
   const rows: AccommodationRow[] = accommodations.map((row) => {
-    const bedsTaken = (row.bedsReserved ?? 0) + (heldByAccommodation.get(String(row._id)) ?? 0)
+    const bedsTaken = bedsTakenFor(row, heldByAccommodation.get(String(row._id)) ?? 0)
 
     return {
       id: String(row._id),
@@ -50,6 +53,11 @@ export default async function AccommodationsPage({
         url: image.url,
         publicId: image.publicId,
       })),
+      source: row.source === "accommodation_crm" ? "accommodation_crm" : "local",
+      externalTotalUnits: row.externalTotalUnits ?? null,
+      externalUnitsLeft: row.externalUnitsLeft ?? null,
+      externalPricePerDay: row.externalPricePerDay ?? null,
+      externalSyncedAt: row.externalSyncedAt ? row.externalSyncedAt.toISOString() : null,
     }
   })
 
@@ -58,6 +66,7 @@ export default async function AccommodationsPage({
       accommodations={rows}
       uploadsEnabled={isCloudinaryConfigured()}
       view={readView(params.view)}
+      integration={integration}
     />
   )
 }

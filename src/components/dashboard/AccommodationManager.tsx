@@ -29,6 +29,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { ImageUploader, type UploadedImage } from "@/components/ImageUploader"
+import { AccommodationIntegrationPanel } from "@/components/dashboard/AccommodationIntegrationPanel"
 import {
   createAccommodation,
   deleteAccommodation,
@@ -36,6 +37,7 @@ import {
   updateAccommodation,
 } from "@/actions/accommodation.actions"
 import { formatNaira, PRICING_MODES, type PricingMode } from "@/lib/constants"
+import type { IntegrationView } from "@/lib/accommodation-crm"
 
 export type AccommodationRow = {
   id: string
@@ -52,10 +54,16 @@ export type AccommodationRow = {
   isActive: boolean
   sortOrder: number
   images: UploadedImage[]
+  source: "local" | "accommodation_crm"
+  externalTotalUnits: number | null
+  externalUnitsLeft: number | null
+  externalPricePerDay: number | null
+  externalSyncedAt: string | null
 }
 
 type Draft = {
   id?: string
+  source?: "local" | "accommodation_crm"
   name: string
   codePrefix: string
   description: string
@@ -70,6 +78,7 @@ type Draft = {
 }
 
 const BLANK: Draft = {
+  source: "local",
   name: "",
   codePrefix: "",
   description: "",
@@ -86,6 +95,7 @@ const BLANK: Draft = {
 function toDraft(row: AccommodationRow): Draft {
   return {
     id: row.id,
+    source: row.source,
     name: row.name,
     codePrefix: row.codePrefix,
     description: row.description,
@@ -109,10 +119,12 @@ export function AccommodationManager({
   accommodations,
   uploadsEnabled,
   view,
+  integration,
 }: {
   accommodations: AccommodationRow[]
   uploadsEnabled: boolean
   view: ViewMode
+  integration: IntegrationView | null
 }) {
   const router = useRouter()
   const [draft, setDraft] = useState<Draft | null>(null)
@@ -192,6 +204,8 @@ export function AccommodationManager({
         </div>
       </div>
 
+      <AccommodationIntegrationPanel integration={integration} />
+
       {!uploadsEnabled ? (
         <p className="rounded-lg border border-dashed p-3 text-sm text-muted-foreground">
           Cloudinary is not configured, so photo uploads are turned off. Everything else works.
@@ -216,6 +230,11 @@ export function AccommodationManager({
                 <TableRow key={row.id}>
                   <TableCell>
                     <span className="font-medium">{row.name}</span>
+                    {row.source === "accommodation_crm" ? (
+                      <Badge variant="outline" className="ml-2 align-middle">
+                        LFF
+                      </Badge>
+                    ) : null}
                     <p className="font-mono text-xs text-muted-foreground sm:hidden">
                       {row.codePrefix}
                     </p>
@@ -254,16 +273,18 @@ export function AccommodationManager({
                       >
                         <Pencil className="size-3.5" />
                       </Button>
-                      <Button
-                        size="icon-sm"
-                        variant="ghost"
-                        disabled={pending}
-                        onClick={() => remove(row)}
-                        aria-label={`Delete ${row.name}`}
-                        className="text-destructive"
-                      >
-                        <Trash2 className="size-3.5" />
-                      </Button>
+                      {row.source === "accommodation_crm" ? null : (
+                        <Button
+                          size="icon-sm"
+                          variant="ghost"
+                          disabled={pending}
+                          onClick={() => remove(row)}
+                          aria-label={`Delete ${row.name}`}
+                          className="text-destructive"
+                        >
+                          <Trash2 className="size-3.5" />
+                        </Button>
+                      )}
                     </div>
                   </TableCell>
                 </TableRow>
@@ -297,6 +318,7 @@ export function AccommodationManager({
                     </p>
                   </div>
                   <div className="flex shrink-0 gap-1">
+                    {row.source === "accommodation_crm" ? <Badge variant="outline">LFF</Badge> : null}
                     {!row.isActive ? <Badge variant="outline">Hidden</Badge> : null}
                     {full ? <Badge variant="destructive">Full</Badge> : null}
                   </div>
@@ -342,15 +364,17 @@ export function AccommodationManager({
                   >
                     {row.isActive ? "Hide" : "Show"}
                   </Button>
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    disabled={pending}
-                    onClick={() => remove(row)}
-                    className="text-destructive"
-                  >
-                    <Trash2 className="size-3.5" />
-                  </Button>
+                  {row.source === "accommodation_crm" ? null : (
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      disabled={pending}
+                      onClick={() => remove(row)}
+                      className="text-destructive"
+                    >
+                      <Trash2 className="size-3.5" />
+                    </Button>
+                  )}
                 </div>
               </div>
             </li>
@@ -371,18 +395,27 @@ export function AccommodationManager({
             <DialogTitle>{draft?.id ? "Edit accommodation" : "Add accommodation"}</DialogTitle>
             <DialogDescription>
               The code prefix becomes part of every delegate code issued here, e.g.{" "}
-              <span className="font-mono">{(draft?.codePrefix || "GEN").toUpperCase()}-KMS26-0007</span>.
+              <span className="font-mono">{(draft?.codePrefix || "GEN").toUpperCase()}-KMS27-0007</span>.
             </DialogDescription>
           </DialogHeader>
 
           {draft ? (
             <div className="space-y-4">
+              {draft.source === "accommodation_crm" ? (
+                <p className="rounded-lg border border-dashed p-3 text-sm text-muted-foreground">
+                  Synced from LFF Accommodation. Name, price, photos and unit counts are edited in
+                  that dashboard and arrive here on the next sync — only the code prefix, sort order
+                  and visibility can change here.
+                </p>
+              ) : null}
+
               <div className="grid gap-4 sm:grid-cols-[1fr_120px]">
                 <div className="space-y-1.5">
                   <Label htmlFor="acc-name">Name</Label>
                   <Input
                     id="acc-name"
                     value={draft.name}
+                    disabled={draft.source === "accommodation_crm"}
                     onChange={(e) => setDraft({ ...draft, name: e.target.value })}
                     placeholder="General hostel"
                   />
@@ -407,6 +440,7 @@ export function AccommodationManager({
                 <Textarea
                   id="acc-description"
                   value={draft.description}
+                  disabled={draft.source === "accommodation_crm"}
                   onChange={(e) => setDraft({ ...draft, description: e.target.value })}
                   rows={2}
                   placeholder="Shared rooms, bunk beds, communal bathrooms."
@@ -416,6 +450,7 @@ export function AccommodationManager({
               <label className="flex items-center gap-2 text-sm">
                 <Checkbox
                   checked={draft.isFree}
+                  disabled={draft.source === "accommodation_crm"}
                   onCheckedChange={(checked) => setDraft({ ...draft, isFree: checked === true })}
                 />
                 This accommodation is free
@@ -429,6 +464,7 @@ export function AccommodationManager({
                       id="acc-price"
                       type="number"
                       min={0}
+                      disabled={draft.source === "accommodation_crm"}
                       value={draft.pricePerPerson}
                       onChange={(e) => setDraft({ ...draft, pricePerPerson: e.target.value })}
                       placeholder="35000"
@@ -439,10 +475,11 @@ export function AccommodationManager({
                     <select
                       id="acc-mode"
                       value={draft.pricingMode}
+                      disabled={draft.source === "accommodation_crm"}
                       onChange={(e) =>
                         setDraft({ ...draft, pricingMode: e.target.value as PricingMode })
                       }
-                      className="h-9 w-full rounded-md border bg-transparent px-3 text-sm"
+                      className="h-9 w-full rounded-md border bg-transparent px-3 text-sm disabled:opacity-50"
                     >
                       {PRICING_MODES.map((mode) => (
                         <option key={mode} value={mode}>
@@ -464,6 +501,7 @@ export function AccommodationManager({
                     id="acc-beds"
                     type="number"
                     min={0}
+                    disabled={draft.source === "accommodation_crm"}
                     value={draft.totalBeds}
                     onChange={(e) => setDraft({ ...draft, totalBeds: e.target.value })}
                     placeholder="120"
@@ -475,6 +513,7 @@ export function AccommodationManager({
                     id="acc-capacity"
                     type="number"
                     min={1}
+                    disabled={draft.source === "accommodation_crm"}
                     value={draft.capacityPerUnit}
                     onChange={(e) => setDraft({ ...draft, capacityPerUnit: e.target.value })}
                   />
@@ -490,7 +529,7 @@ export function AccommodationManager({
                 </div>
               </div>
 
-              {uploadsEnabled ? (
+              {uploadsEnabled && draft.source !== "accommodation_crm" ? (
                 <div className="space-y-1.5">
                   <Label>Photos</Label>
                   <ImageUploader

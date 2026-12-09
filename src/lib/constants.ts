@@ -5,15 +5,15 @@
  */
 
 export const EVENT = {
-  name: "October 2026 Kaduna Mega Sorting Out",
+  name: "January 2027 Kaduna Mega Sorting Out",
   shortName: "Kaduna Mega Sorting Out",
-  tag: "KMS26",
+  tag: "KMS27",
   host: "Rev. PJA Olaiya",
   venue: "Alheri Prayer Village, Kaduna",
-  startsOn: "2026-10-02",
-  endsOn: "2026-10-04",
-  dateLabel: "Friday, 2nd – Sunday, 4th October 2026",
-  startTimeLabel: "Friday, 2nd October at 10:00 AM",
+  startsOn: "2027-01-22",
+  endsOn: "2027-01-24",
+  dateLabel: "Friday, 22nd – Sunday, 24th January 2027",
+  startTimeLabel: "Friday, 22nd January at 10:00 AM",
   supportPhone: "+234 811 253 9058",
   bank: {
     accountName: "LFF Youth Sorting Out",
@@ -67,6 +67,9 @@ export const PERMISSIONS = [
   "users.manage",
   "analytics.view",
   "activity.view",
+  "inbox.view",
+  "inbox.manage",
+  "bot.manage",
 ] as const
 export type Permission = (typeof PERMISSIONS)[number]
 
@@ -83,6 +86,9 @@ export const PERMISSION_LABELS: Record<Permission, string> = {
   "users.manage": "Manage staff accounts",
   "analytics.view": "View analytics",
   "activity.view": "View the activity log",
+  "inbox.view": "Read WhatsApp conversations",
+  "inbox.manage": "Reply and take over WhatsApp conversations",
+  "bot.manage": "Configure the WhatsApp bot",
 }
 
 /** Granted to a sub-admin unless the super admin narrows it. */
@@ -93,6 +99,8 @@ export const DEFAULT_SUB_ADMIN_PERMISSIONS: Permission[] = [
   "delegates.export",
   "payments.view",
   "payments.confirm",
+  "inbox.view",
+  "inbox.manage",
 ]
 
 export const DEFAULT_PASTOR_PERMISSIONS: Permission[] = ["delegates.view"]
@@ -153,7 +161,7 @@ export const PAID_RETREAT_CONSENT = "I understand that this is a paid retreat."
 // ── Accommodation seed ───────────────────────────────────────────────
 // `label` is the verbatim dropdown option, used by the Sheet import to map a
 // row back to an Accommodation document. `codePrefix` drives the delegate's
-// accommodation code, e.g. GEN-KMS26-0007.
+// accommodation code, e.g. GEN-KMS27-0007.
 
 /**
  * `per_person` multiplies by party size — the form is explicit that couples in
@@ -244,6 +252,18 @@ export const ACCOMMODATION_SEED = [
 
 export const REGISTRATION_STATUSES = ["pending", "confirmed", "cancelled"] as const
 export type RegistrationStatus = (typeof REGISTRATION_STATUSES)[number]
+
+/**
+ * What people see for each registration status. The stored value stays
+ * `pending` — queries, indexes and existing records all key off it — but a
+ * registration only leaves `pending` when a payment is confirmed, so to
+ * anyone reading it the honest name is "Not Paid".
+ */
+export const REGISTRATION_STATUS_LABELS: Record<RegistrationStatus, string> = {
+  pending: "Not Paid",
+  confirmed: "Confirmed",
+  cancelled: "Cancelled",
+}
 
 export const PAYMENT_STATUSES = ["pending", "submitted", "confirmed", "failed"] as const
 export type PaymentStatus = (typeof PAYMENT_STATUSES)[number]

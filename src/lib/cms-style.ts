@@ -613,6 +613,16 @@ function deviceDeclarations(style: ElementStyle, device: Device, part: Part): st
 
   if (part !== "shell" && padding) {
     out.push(sidesCss("padding", padding))
+    if (part === "inner") {
+      // The gutter as custom properties, so a full-bleed widget can cancel it
+      // per device instead of hardcoding the section's padding.
+      out.push(
+        `--cms-pad-top:${padding.top}px`,
+        `--cms-pad-right:${padding.right}px`,
+        `--cms-pad-bottom:${padding.bottom}px`,
+        `--cms-pad-left:${padding.left}px`
+      )
+    }
   }
 
   // Only the content wrapper lays its children out.

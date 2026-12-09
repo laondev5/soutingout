@@ -30,7 +30,7 @@ import {
   formatNaira,
   type AdditionalServiceId,
 } from "@/lib/constants"
-import { fitsParty, quote } from "@/lib/pricing"
+import { fitsParty, partyGenderSplit, quote, type PartyGenderSplit } from "@/lib/pricing"
 import type { AccommodationOption } from "@/lib/accommodation"
 import {
   registrationSchema,
@@ -77,7 +77,7 @@ const EMPTY: RegistrationInput = {
   whatsappNumber: "",
   phoneNumber: "",
   email: "",
-  gender: undefined,
+  gender: undefined as unknown as RegistrationInput["gender"],
   comingWith: undefined as unknown as RegistrationInput["comingWith"],
   partnerFullName: "",
   partnerPhone: "",
@@ -476,7 +476,7 @@ function PersonalStep({ form }: StepForm) {
         control={control}
         name="gender"
         render={({ field }) => (
-          <Field label="Gender" error={errors.gender?.message}>
+          <Field label="Gender" required error={errors.gender?.message}>
             <RadioGroup
               value={field.value ?? ""}
               onValueChange={field.onChange}
@@ -571,7 +571,7 @@ function PartnerStep({ form }: StepForm) {
         control={control}
         name="partnerGender"
         render={({ field }) => (
-          <Field label={`Gender of ${who}`} error={errors.partnerGender?.message}>
+          <Field label={`Gender of ${who}`} required error={errors.partnerGender?.message}>
             <RadioGroup
               value={field.value ?? ""}
               onValueChange={field.onChange}
@@ -666,6 +666,32 @@ function FamilyStep({ form }: StepForm) {
   )
 }
 
+/**
+ * Why a tier cannot take this party — a shared room never mixes genders, so a
+ * tier with only men's beds free is "full" to a woman. Returns null when fine.
+ */
+function tierBlockedReason(
+  option: AccommodationOption,
+  split: PartyGenderSplit,
+  partySize: number
+): string | null {
+  const bedsNeeded = option.pricingMode === "flat" ? option.capacityPerUnit : partySize
+  const shared = option.pricingMode === "per_person" && option.capacityPerUnit > 1
+
+  if (option.genderPolicy === "male_only" && split.female > 0) return "Men only"
+  if (option.genderPolicy === "female_only" && split.male > 0) return "Women only"
+
+  if (shared) {
+    const maleNeed = split.male + split.unknown
+    const femaleNeed = split.female + split.unknown
+    if (maleNeed > option.maleBedsAvailable || femaleNeed > option.femaleBedsAvailable) {
+      return "No single-sex room left"
+    }
+  }
+
+  return option.bedsAvailable < bedsNeeded ? "Fully booked" : null
+}
+
 function AccommodationStep({
   form,
   accommodations,
@@ -676,6 +702,17 @@ function AccommodationStep({
     comingWith: watch("comingWith"),
     additionalServices: [],
   }).partySize
+
+  const split = partyGenderSplit({
+    gender: watch("gender"),
+    comingWith: watch("comingWith"),
+    partnerGender: watch("partnerGender"),
+    familyGenders: [
+      watch("familyMember1Gender"),
+      watch("familyMember2Gender"),
+      watch("familyMember3Gender"),
+    ],
+  })
 
   // A tier too small for the party is not shown at all — a family of 4 is
   // never offered a lodge that only fits 3.
@@ -707,8 +744,8 @@ function AccommodationStep({
         >
           <RadioGroup value={field.value ?? ""} onValueChange={field.onChange} className="gap-2">
             {available.map((option) => {
-              const bedsNeeded = option.pricingMode === "flat" ? option.capacityPerUnit : partySize
-              const soldOut = option.bedsAvailable < bedsNeeded
+              const blocked = tierBlockedReason(option, split, partySize)
+              const soldOut = blocked !== null
               const total =
                 option.isFree
                   ? 0
@@ -735,8 +772,8 @@ function AccommodationStep({
                   <span className="min-w-0 flex-1">
                     <span className="flex flex-wrap items-center gap-2">
                       <span className="text-sm font-medium text-foreground">{option.name}</span>
-                      {soldOut ? (
-                        <Badge variant="secondary">Fully booked</Badge>
+                      {blocked ? (
+                        <Badge variant="secondary">{blocked}</Badge>
                       ) : option.bedsAvailable <= 10 ? (
                         <Badge variant="outline">{option.bedsAvailable} left</Badge>
                       ) : null}

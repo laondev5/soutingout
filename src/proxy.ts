@@ -17,6 +17,7 @@ const ROLE_GATES: { prefix: string; roles: string[] }[] = [
   { prefix: "/dashboard/accommodations", roles: ["super_admin"] },
   { prefix: "/dashboard/cms", roles: ["super_admin"] },
   { prefix: "/dashboard/form-builder", roles: ["super_admin"] },
+  { prefix: "/dashboard/bot", roles: ["super_admin"] },
   { prefix: "/dashboard/activity", roles: ["super_admin"] },
   { prefix: "/dashboard/analytics", roles: ["super_admin"] },
   { prefix: "/dashboard", roles: ["super_admin", "sub_admin"] },

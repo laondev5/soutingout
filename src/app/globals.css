@@ -211,3 +211,14 @@
 .cms-tone-dark .text-muted-foreground {
   opacity: 0.75;
 }
+
+/* Faint grid texture behind the landing hero. Masked so it fades out before it
+   reaches the edges rather than stopping at a hard line. */
+.landing-grid {
+  background-image:
+    linear-gradient(to right, oklch(0.98 0.02 60 / 7%) 1px, transparent 1px),
+    linear-gradient(to bottom, oklch(0.98 0.02 60 / 7%) 1px, transparent 1px);
+  background-size: 44px 44px;
+  mask-image: radial-gradient(ellipse at top left, black, transparent 72%);
+  -webkit-mask-image: radial-gradient(ellipse at top left, black, transparent 72%);
+}

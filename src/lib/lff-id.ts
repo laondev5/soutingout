@@ -29,7 +29,7 @@ export function formatAccommodationCode(codePrefix: string, delegateNumber: numb
 
 /**
  * Both identifiers for a delegate, sharing one sequence number so they line up:
- * LFF-KMS26-0007 and GEN-KMS26-0007.
+ * LFF-KMS27-0007 and GEN-KMS27-0007.
  */
 export function identifiersFor(input: { delegateNumber: number; codePrefix: string }) {
   return {

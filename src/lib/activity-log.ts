@@ -13,6 +13,8 @@ export type ActivityInput = {
     | "assignment"
     | "site_content"
     | "form_field"
+    | "setting"
+    | "whatsapp"
   entityId?: string | null
   details?: Record<string, unknown>
 }

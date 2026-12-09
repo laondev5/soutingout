@@ -29,7 +29,9 @@ export const registrationSchema = z
     whatsappNumber: phone,
     phoneNumber: phone,
     email: z.string().trim().toLowerCase().email("Enter a valid email address"),
-    gender: z.enum(GENDERS).optional(),
+    // Needed for every registration: shared hostels must never put a man and
+    // a woman in the same room, and the room-packing decision is made here.
+    gender: z.enum(GENDERS, { message: "Choose your gender" }),
 
     // Who are you coming with
     comingWith: z.enum(COMING_WITH_OPTIONS, {
@@ -75,6 +77,14 @@ export const registrationSchema = z
         code: "custom",
         path: ["partnerFullName"],
         message: "Enter the full names of who you are coming with",
+      })
+    }
+
+    if (branch === "partner" && !value.partnerGender) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["partnerGender"],
+        message: "Choose their gender",
       })
     }
 

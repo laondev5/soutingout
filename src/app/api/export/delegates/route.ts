@@ -10,7 +10,11 @@ import { can, delegateScope, requireUser } from "@/lib/permissions"
 import { getFormFields } from "@/lib/form-config"
 import { logActivity } from "@/lib/activity-log"
 import { EVENT } from "@/lib/constants"
-import { REGISTRATION_STATUSES, type RegistrationStatus } from "@/lib/constants"
+import {
+  REGISTRATION_STATUS_LABELS,
+  REGISTRATION_STATUSES,
+  type RegistrationStatus,
+} from "@/lib/constants"
 
 export const dynamic = "force-dynamic"
 
@@ -77,7 +81,7 @@ export async function GET(request: Request) {
       "Party size": 1 + (d.companions ?? []).length,
       Accommodation: accommodationNames.get(String(d.accommodationId)) ?? "",
       "Additional services": (d.additionalServices ?? []).join(", "),
-      Status: d.registrationStatus,
+      Status: REGISTRATION_STATUS_LABELS[d.registrationStatus] ?? d.registrationStatus,
       "Total due": d.totalDue ?? 0,
       "Total paid": d.totalPaid ?? 0,
       Balance: Math.max(0, (d.totalDue ?? 0) - (d.totalPaid ?? 0)),

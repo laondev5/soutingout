@@ -17,6 +17,7 @@ import {
 } from "@/lib/cms-style"
 
 export const BLOCK_TYPES = [
+  "hero",
   "heading",
   "paragraph",
   "list",
@@ -24,6 +25,7 @@ export const BLOCK_TYPES = [
   "image",
   "button",
   "factGrid",
+  "pricingCards",
   "pricingTable",
   "video",
   "faq",
@@ -34,7 +36,9 @@ export const BLOCK_TYPES = [
   "card",
   "stat",
   "quote",
+  "testimonials",
   "feature",
+  "featureGrid",
   "gallery",
   "countdown",
   "bankDetails",
@@ -42,6 +46,7 @@ export const BLOCK_TYPES = [
   "table",
   "contact",
   "map",
+  "stickyCta",
 ] as const
 
 export type BlockType = (typeof BLOCK_TYPES)[number]
@@ -93,6 +98,75 @@ const ALIGN: PropSpec = {
 }
 
 export const BLOCK_SPECS: Record<BlockType, BlockSpec> = {
+  hero: {
+    type: "hero",
+    name: "Hero",
+    description: "The opening promise, key facts, two calls to action and a video.",
+    icon: "Sparkles",
+    defaults: {
+      layout: "centered",
+      eyebrow: "Registration is open · 22–24 January 2027 · Kaduna",
+      heading: "Three days that will reorder your walk with God.",
+      subheading:
+        "The January 2027 Kaduna Mega Sorting Out is a life-transforming spiritual encounter — worship, the Word and impartation with hundreds of believers at Alheri Prayer Village.",
+      primaryLabel: "Reserve your place",
+      primaryHref: "/register",
+      secondaryLabel: "Check my registration",
+      secondaryHref: "/status",
+      mediaType: "video",
+      videoUrl: "https://youtu.be/6aj9qhPF31s?si=Dwry0s2eWSlI6O4K",
+      imageUrl: "",
+      imageAlt: "",
+      mediaCaption: "Watch: what to expect at Sorting Out",
+      note: "Registration takes about five minutes. You choose your accommodation in the same form.",
+      facts: [
+        { label: "When", value: "Fri 22 – Sun 24 January 2027" },
+        { label: "Where", value: "Alheri Prayer Village, Kaduna" },
+        { label: "Host", value: "Rev. PJA Olaiya" },
+      ],
+    },
+    props: [
+      {
+        key: "layout",
+        label: "Layout",
+        kind: "select",
+        options: [
+          { value: "centered", label: "Stacked — big video under the copy" },
+          { value: "split", label: "Split — copy beside the video" },
+        ],
+      },
+      { key: "eyebrow", label: "Small line above the heading", kind: "text" },
+      { key: "heading", label: "Headline", kind: "text" },
+      { key: "subheading", label: "Supporting text", kind: "richtext" },
+      { key: "primaryLabel", label: "Main button label", kind: "text" },
+      { key: "primaryHref", label: "Main button links to", kind: "url", placeholder: "/register" },
+      { key: "secondaryLabel", label: "Second button label", kind: "text" },
+      { key: "secondaryHref", label: "Second button links to", kind: "url", placeholder: "/status" },
+      {
+        key: "mediaType",
+        label: "What is beside the copy",
+        kind: "select",
+        options: [
+          { value: "video", label: "Video" },
+          { value: "image", label: "Image" },
+          { value: "none", label: "Nothing" },
+        ],
+      },
+      {
+        key: "videoUrl",
+        label: "Video URL",
+        kind: "url",
+        placeholder: "https://youtu.be/…",
+        help: "This is the landing-page video. Paste any YouTube or Vimeo link to change it.",
+      },
+      { key: "imageUrl", label: "Image (used when “Image” is chosen)", kind: "image" },
+      { key: "imageAlt", label: "Image description", kind: "text", help: "Read by screen readers and shown if the image fails to load." },
+      { key: "mediaCaption", label: "Caption under the video or image", kind: "text" },
+      { key: "note", label: "Small line under the buttons", kind: "text" },
+      { key: "facts", label: "Facts under the buttons", kind: "pairList" },
+    ],
+  },
+
   heading: {
     type: "heading",
     name: "Heading",
@@ -227,7 +301,7 @@ export const BLOCK_SPECS: Record<BlockType, BlockSpec> = {
     icon: "LayoutGrid",
     defaults: {
       items: [
-        { label: "Date", value: "Friday 2nd – Sunday 4th October 2026" },
+        { label: "Date", value: "Friday 22nd – Sunday 24th January 2027" },
         { label: "Venue", value: "Alheri Prayer Village, Kaduna" },
       ],
       columns: 3,
@@ -235,6 +309,32 @@ export const BLOCK_SPECS: Record<BlockType, BlockSpec> = {
     props: [
       { key: "items", label: "Cards", kind: "pairList" },
       { key: "columns", label: "Columns", kind: "number", min: 1, max: 4 },
+    ],
+  },
+
+  pricingCards: {
+    type: "pricingCards",
+    name: "Pricing cards",
+    description: "Live accommodation prices as conversion-focused cards with a CTA.",
+    icon: "BedDouble",
+    defaults: {
+      heading: "Accommodation & fees",
+      intro:
+        "Every option covers registration, feeding and accommodation for the full duration of the retreat. Choose what fits you during registration.",
+      ctaLabel: "Register & choose your room",
+      ctaHref: "/register",
+      note: "Accommodation is reserved once your payment is confirmed. Allocation is first-pay, first-serve.",
+      showDescription: true,
+      showSoldOut: true,
+    },
+    props: [
+      { key: "heading", label: "Heading", kind: "text" },
+      { key: "intro", label: "Intro", kind: "richtext" },
+      { key: "ctaLabel", label: "Button label", kind: "text" },
+      { key: "ctaHref", label: "Button links to", kind: "url", placeholder: "/register" },
+      { key: "note", label: "Note under the cards", kind: "richtext" },
+      { key: "showDescription", label: "Show descriptions", kind: "boolean" },
+      { key: "showSoldOut", label: "Show sold-out tiers", kind: "boolean" },
     ],
   },
 
@@ -255,10 +355,21 @@ export const BLOCK_SPECS: Record<BlockType, BlockSpec> = {
     name: "Video",
     description: "An embedded YouTube or Vimeo video.",
     icon: "Video",
-    defaults: { url: "", title: "Video" },
+    defaults: {
+      url: "https://youtu.be/6aj9qhPF31s?si=Dwry0s2eWSlI6O4K",
+      title: "Video",
+      caption: "",
+    },
     props: [
-      { key: "url", label: "Video URL", kind: "url", placeholder: "https://youtube.com/watch?v=…" },
+      {
+        key: "url",
+        label: "Video URL",
+        kind: "url",
+        placeholder: "https://youtube.com/watch?v=…",
+        help: "Paste a YouTube or Vimeo link. The video only loads once the reader presses play.",
+      },
       { key: "title", label: "Title", kind: "text" },
+      { key: "caption", label: "Caption", kind: "text" },
     ],
   },
 
@@ -294,31 +405,26 @@ export const BLOCK_SPECS: Record<BlockType, BlockSpec> = {
   cta: {
     type: "cta",
     name: "Call to action",
-    description: "A heading, a line of copy and a button, together.",
+    description: "A headline, supporting copy and up to two buttons on a strong panel.",
     icon: "Megaphone",
     defaults: {
       heading: "Ready to join us?",
       text: "Registration takes about five minutes.",
       label: "Register now",
       href: "/register",
-      variant: "default",
       align: "center",
+      secondaryLabel: "",
+      secondaryHref: "",
+      note: "",
     },
     props: [
       { key: "heading", label: "Heading", kind: "text" },
       { key: "text", label: "Supporting text", kind: "richtext" },
       { key: "label", label: "Button label", kind: "text" },
       { key: "href", label: "Button links to", kind: "url", placeholder: "/register" },
-      {
-        key: "variant",
-        label: "Button style",
-        kind: "select",
-        options: [
-          { value: "default", label: "Solid" },
-          { value: "outline", label: "Outline" },
-          { value: "ghost", label: "Plain" },
-        ],
-      },
+      { key: "secondaryLabel", label: "Second button label", kind: "text" },
+      { key: "secondaryHref", label: "Second button links to", kind: "url", placeholder: "/status" },
+      { key: "note", label: "Small note under the buttons", kind: "text" },
       ALIGN,
     ],
   },
@@ -394,19 +500,45 @@ export const BLOCK_SPECS: Record<BlockType, BlockSpec> = {
   quote: {
     type: "quote",
     name: "Quote",
-    description: "A testimonial with an attribution.",
+    description: "A testimonial with an attribution and optional stars.",
     icon: "Quote",
     defaults: {
       text: "The retreat changed the way I pray.",
       author: "A delegate",
       role: "Kaduna, 2025",
       url: "",
+      rating: 5,
     },
     props: [
       { key: "text", label: "Quote", kind: "textarea" },
       { key: "author", label: "Name", kind: "text" },
       { key: "role", label: "Description", kind: "text" },
       { key: "url", label: "Photo", kind: "image" },
+      { key: "rating", label: "Stars (0 hides them)", kind: "number", min: 0, max: 5 },
+    ],
+  },
+
+  testimonials: {
+    type: "testimonials",
+    name: "Testimonials",
+    description: "A grid of delegate quotes with stars and names.",
+    icon: "Quote",
+    defaults: {
+      heading: "What delegates say",
+      intro: "Replace these samples with real words from past delegates.",
+      rating: 5,
+      items: [
+        {
+          label: "Delegate name — 2025 delegate",
+          value: "Add a specific, honest quote from a past delegate here.",
+        },
+      ],
+    },
+    props: [
+      { key: "heading", label: "Heading", kind: "text" },
+      { key: "intro", label: "Intro", kind: "richtext" },
+      { key: "items", label: "Quotes", kind: "pairList", help: "Label is the name and role; the box below it is the quote." },
+      { key: "rating", label: "Stars (0 hides them)", kind: "number", min: 0, max: 5 },
     ],
   },
 
@@ -441,6 +573,38 @@ export const BLOCK_SPECS: Record<BlockType, BlockSpec> = {
     ],
   },
 
+  featureGrid: {
+    type: "featureGrid",
+    name: "Benefit grid",
+    description: "A card grid of benefits, each starting with a tick.",
+    icon: "LayoutGrid",
+    defaults: {
+      heading: "What you’ll experience",
+      intro:
+        "Come expectant. These three days are built around encounter, not just information.",
+      columns: 3,
+      items: [
+        "**Worship that lifts your spirit** — extended sessions of praise and worship with believers from across the region.",
+        "**The Word, taught plainly** — practical teaching from Rev. PJA Olaiya and the LFF team.",
+        "**A place to be restored** — quiet spaces, prayer support and pastoral care through the retreat.",
+        "**Room and board sorted** — choose the accommodation that fits you; registration, feeding and lodging are in one fee.",
+        "**A community that stays** — connect with people who will pray with you long after the retreat.",
+        "**First time or returning** — everyone is welcome, whether it is your first time or you have attended before.",
+      ],
+    },
+    props: [
+      { key: "heading", label: "Heading", kind: "text" },
+      { key: "intro", label: "Intro", kind: "richtext" },
+      {
+        key: "items",
+        label: "Benefits",
+        kind: "stringList",
+        help: "Wrap a lead-in in **double stars** to make it bold.",
+      },
+      { key: "columns", label: "Columns", kind: "number", min: 1, max: 3 },
+    ],
+  },
+
   gallery: {
     type: "gallery",
     name: "Gallery",
@@ -466,7 +630,7 @@ export const BLOCK_SPECS: Record<BlockType, BlockSpec> = {
         key: "target",
         label: "Counts down to",
         kind: "text",
-        placeholder: "2026-10-02",
+        placeholder: "2027-01-22",
         help: "A date, written as YYYY-MM-DD.",
       },
       ALIGN,
@@ -508,8 +672,8 @@ export const BLOCK_SPECS: Record<BlockType, BlockSpec> = {
     defaults: {
       caption: "",
       items: [
-        { label: "Arrival", value: "Friday, 2nd October" },
-        { label: "Departure", value: "Sunday, 4th October" },
+        { label: "Arrival", value: "Friday, 22nd January" },
+        { label: "Departure", value: "Sunday, 24th January" },
       ],
     },
     props: [
@@ -551,6 +715,35 @@ export const BLOCK_SPECS: Record<BlockType, BlockSpec> = {
       { key: "caption", label: "Caption", kind: "text" },
     ],
   },
+
+  stickyCta: {
+    type: "stickyCta",
+    name: "Sticky bar",
+    description: "A compact call to action that follows the reader down the page.",
+    icon: "MousePointerClick",
+    defaults: {
+      text: "Accommodation is first-pay, first-serve.",
+      label: "Register now",
+      href: "/register",
+      secondaryLabel: "My status",
+      secondaryHref: "/status",
+      showAfter: 600,
+    },
+    props: [
+      { key: "text", label: "Message", kind: "text" },
+      { key: "label", label: "Button label", kind: "text" },
+      { key: "href", label: "Button links to", kind: "url", placeholder: "/register" },
+      { key: "secondaryLabel", label: "Second button label", kind: "text" },
+      { key: "secondaryHref", label: "Second button links to", kind: "url" },
+      {
+        key: "showAfter",
+        label: "Appears after scrolling (px)",
+        kind: "number",
+        min: 0,
+        max: 4000,
+      },
+    ],
+  },
 }
 
 export type Block = {
@@ -577,15 +770,11 @@ export type Section = {
 /** Sections of the delegate-facing site that the CMS owns. */
 export const CMS_SECTIONS = [
   {
-    slug: "home.hero",
-    name: "Landing — hero",
-    description: "The dark banner at the top of the home page.",
-    onDark: true,
-  },
-  {
-    slug: "home.body",
-    name: "Landing — before you register",
-    description: "The notes below the hero on the home page.",
+    slug: "home.landing",
+    name: "Landing page — everything",
+    description:
+      "Every block on the home page: hero and video, why come, key facts, the registration steps, live prices with what each fee covers, FAQs, the closing call to action and the sticky register bar. Drag to reorder or edit any of it. The landing video is the Hero widget’s “Video URL”.",
+    onDark: false,
   },
   {
     slug: "register.welcome",

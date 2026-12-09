@@ -1,8 +1,10 @@
 import {
   ADDITIONAL_SERVICES,
+  companionStepFor,
   familyMemberCount,
   type AdditionalServiceId,
   type ComingWith,
+  type Gender,
   type PricingMode,
 } from "@/lib/constants"
 
@@ -69,6 +71,46 @@ export function bedsRequiredFor(
  * literally would not fit — e.g. a family of 4 cannot go in a lodge built for
  * 3, even though the price is charged once either way.
  */
+export type PartyGenderSplit = {
+  male: number
+  female: number
+  /** People whose gender was never captured — only allowed on private, whole-unit tiers. */
+  unknown: number
+}
+
+/**
+ * The party's gender mix — the registrant plus whoever they bring along.
+ *
+ * This is what keeps a shared room single-sex: a tier's spare beds are counted
+ * per gender, so a woman is never offered a bunk in a men's room. A tier only
+ * allows people in the same room when they are one family (both genders > 0
+ * in a single registration), which the room maths treats as an exclusive unit.
+ */
+export function partyGenderSplit(input: {
+  gender?: Gender | null
+  comingWith: ComingWith | null | undefined
+  partnerGender?: Gender | null
+  familyGenders?: readonly (Gender | null | undefined)[]
+}): PartyGenderSplit {
+  const genders: (Gender | null)[] = [input.gender ?? null]
+  const branch = companionStepFor(input.comingWith)
+
+  if (branch === "partner") {
+    genders.push(input.partnerGender ?? null)
+  }
+
+  if (branch === "family") {
+    const family = (input.familyGenders ?? []).slice(0, familyMemberCount(input.comingWith))
+    genders.push(...family.map((gender) => gender ?? null))
+  }
+
+  return {
+    male: genders.filter((gender) => gender === "Male").length,
+    female: genders.filter((gender) => gender === "Female").length,
+    unknown: genders.filter((gender) => !gender).length,
+  }
+}
+
 export function fitsParty(
   accommodation: Pick<PriceableAccommodation, "pricingMode" | "capacityPerUnit">,
   partySize: number

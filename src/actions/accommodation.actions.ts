@@ -133,6 +133,29 @@ export async function updateAccommodation(
     return { ok: false, error: `The code prefix ${values.codePrefix.toUpperCase()} is already in use.` }
   }
 
+  // Mirrored tiers are owned by the LFF Accommodation platform: its sync
+  // rewrites name, price and unit counts. Only the local controls survive.
+  if (accommodation.source === "accommodation_crm") {
+    accommodation.set({
+      codePrefix: values.codePrefix.toUpperCase(),
+      isActive: values.isActive,
+      sortOrder: values.sortOrder,
+    })
+    await accommodation.save()
+
+    await logActivity({
+      actorUserId: guard.user.id,
+      action: "accommodation.updated",
+      entityType: "accommodation",
+      entityId: String(accommodation._id),
+      details: { name: accommodation.name, external: true },
+    })
+
+    revalidatePath("/dashboard/accommodations")
+    revalidatePath("/register")
+    return { ok: true }
+  }
+
   // Beds already taken are a floor on capacity — dropping below them would
   // put the tier into a state it can never satisfy.
   if (values.totalBeds < accommodation.bedsReserved) {
@@ -227,6 +250,13 @@ export async function deleteAccommodation(input: { id: string }): Promise<Action
   const accommodation = await AccommodationModel.findById(input.id)
   if (!accommodation) {
     return { ok: false, error: "That accommodation could not be found." }
+  }
+
+  if (accommodation.source === "accommodation_crm") {
+    return {
+      ok: false,
+      error: "This tier is synced from LFF Accommodation. Hide it in their dashboard instead of deleting it here.",
+    }
   }
 
   // Take the photos out of Cloudinary too, so deleting does not leave orphans

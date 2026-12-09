@@ -114,7 +114,7 @@ export function paymentConfirmedEmail(input: {
     <p style="margin:18px 0;"><a href="${profileUrl}" style="display:inline-block;padding:11px 20px;background:#0f172a;color:#ffffff;text-decoration:none;border-radius:8px;font-weight:600;">View my profile</a></p>
     <p>One more thing before the retreat — please complete the counseling form:</p>
     <p style="margin:0 0 18px;"><a href="${COUNSELING_FORM_URL}" style="display:inline-block;padding:11px 20px;background:#ffffff;color:#0f172a;text-decoration:none;border-radius:8px;font-weight:600;border:1px solid #0f172a;">Continue to the counseling form</a></p>
-    <p style="margin-top:18px;">Arrival opens Friday, 2nd October 2026. The retreat begins at ${escapeHtml(EVENT.startTimeLabel)}.</p>
+    <p style="margin-top:18px;">Arrival opens Friday, 22nd January 2027. The retreat begins at ${escapeHtml(EVENT.startTimeLabel)}.</p>
     <p style="color:#71717a;font-size:13px;">Feeding is once daily as delegates are expected to be on a fast. If a medical condition prevents you fasting, please bring your own snacks.</p>
     <p style="color:#71717a;font-size:13px;">Bookmark your profile to come back any time: <a href="${profileUrl}" style="color:#71717a;">${profileUrl}</a></p>`
 
@@ -122,6 +122,33 @@ export function paymentConfirmedEmail(input: {
     subject: `You're confirmed — ${input.lffId}`,
     html: layout({ heading: "Payment confirmed", body }),
     text: `Hello ${input.fullName},\n\nYour payment of ${formatNaira(input.amountPaid)} has been confirmed.\n\nLFF ID: ${input.lffId}\nAccommodation code: ${input.accommodationCode}\nAccommodation: ${input.accommodationName}\n\n${input.balance > 0 ? `Outstanding balance: ${formatNaira(input.balance)}` : "Your payment is complete."}\n\nYour profile: ${profileUrl}\n\nPlease also complete the counseling form: ${COUNSELING_FORM_URL}\n\nBring both codes with you.`,
+  }
+}
+
+/** Sent when a confirmed delegate chooses to do the counseling step later. */
+export function counsellingLinkEmail(input: {
+  fullName: string
+  lffId: string | null
+  statusToken: string
+}) {
+  const profileUrl = appUrl(`/status/${input.statusToken}`)
+
+  const body = `
+    <p>Hello ${escapeHtml(input.fullName)},</p>
+    <p>You asked us to send your counseling link so you can complete it when you are ready. Here it is — it takes only a few minutes.</p>
+    <p style="margin:0 0 18px;"><a href="${COUNSELING_FORM_URL}" style="display:inline-block;padding:11px 20px;background:#0f172a;color:#ffffff;text-decoration:none;border-radius:8px;font-weight:600;">Open the counseling form</a></p>
+    <p>Please complete it before the retreat begins so your counselor can be prepared for you.</p>
+    ${
+      input.lffId
+        ? `<p style="color:#71717a;font-size:13px;">Your LFF ID: <strong>${escapeHtml(input.lffId)}</strong></p>`
+        : ""
+    }
+    <p style="color:#71717a;font-size:13px;">Your registration profile: <a href="${profileUrl}" style="color:#71717a;">${profileUrl}</a></p>`
+
+  return {
+    subject: `Your counseling link — ${EVENT.shortName}`,
+    html: layout({ heading: "Your counseling link", body }),
+    text: `Hello ${input.fullName},\n\nYou asked us to send your counseling link so you can complete it when you are ready:\n\n${COUNSELING_FORM_URL}\n\nPlease complete it before the retreat begins.\n\nYour profile: ${profileUrl}\n`,
   }
 }
 

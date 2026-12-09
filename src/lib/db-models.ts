@@ -102,10 +102,13 @@ export interface IAccommodationImage {
   publicId: string
 }
 
+export type AccommodationSource = "local" | "accommodation_crm"
+export type AccommodationGenderPolicy = "mixed" | "male_only" | "female_only"
+
 export interface IAccommodation extends Timestamps {
   _id: Types.ObjectId
   name: string
-  /** Drives the delegate's accommodation code, e.g. GEN-KMS26-0007. */
+  /** Drives the delegate's accommodation code, e.g. GEN-KMS27-0007. */
   codePrefix: string
   description: string
   /** Verbatim Google Form dropdown option, used to match imported rows. */
@@ -116,9 +119,32 @@ export interface IAccommodation extends Timestamps {
   totalBeds: number
   bedsReserved: number
   capacityPerUnit: number
+  /**
+   * Who may stay here. `mixed` keeps men's and women's rooms apart inside a
+   * shared tier (a room takes the gender of its first guest); the other two
+   * reserve the whole tier for one gender.
+   */
+  genderPolicy: AccommodationGenderPolicy
   images: IAccommodationImage[]
   isActive: boolean
   sortOrder: number
+
+  /**
+   * Where this tier lives. `local` is created and priced here; `accommodation_crm`
+   * is mirrored from the LFF Accommodation booking platform, which owns the
+   * name, price and unit count. Only the code prefix and visibility are edited
+   * locally for mirrored tiers.
+   */
+  source: AccommodationSource
+  externalId: string | null
+  externalEventId: string | null
+  externalPricePerDay: number | null
+  externalTotalUnits: number | null
+  externalUnitsLeft: number | null
+  /** Beds the platform can still take for each gender, as last synced. */
+  externalMaleBedsLeft: number | null
+  externalFemaleBedsLeft: number | null
+  externalSyncedAt: Date | null
 }
 
 const accommodationImageSchema = new Schema<IAccommodationImage>(
@@ -141,14 +167,29 @@ const accommodationSchema = new Schema<IAccommodation>(
     totalBeds: { type: Number, required: true, min: 0 },
     bedsReserved: { type: Number, default: 0, min: 0 },
     capacityPerUnit: { type: Number, default: 1, min: 1 },
+    genderPolicy: { type: String, enum: ["mixed", "male_only", "female_only"], default: "mixed" },
     images: { type: [accommodationImageSchema], default: [] },
     isActive: { type: Boolean, default: true },
     sortOrder: { type: Number, default: 0 },
+
+    source: { type: String, enum: ["local", "accommodation_crm"], default: "local" },
+    externalId: { type: String, default: null },
+    externalEventId: { type: String, default: null },
+    externalPricePerDay: { type: Number, default: null },
+    externalTotalUnits: { type: Number, default: null },
+    externalUnitsLeft: { type: Number, default: null },
+    externalMaleBedsLeft: { type: Number, default: null },
+    externalFemaleBedsLeft: { type: Number, default: null },
+    externalSyncedAt: { type: Date, default: null },
   },
   { timestamps: true }
 )
 
 accommodationSchema.index({ isActive: 1, sortOrder: 1 })
+accommodationSchema.index(
+  { externalId: 1 },
+  { unique: true, partialFilterExpression: { externalId: { $type: "string" } } }
+)
 
 export const AccommodationModel = model<IAccommodation>("Accommodation", accommodationSchema)
 
@@ -211,6 +252,15 @@ export interface IDelegate extends Timestamps {
    * it is never shown to anyone but them.
    */
   statusToken: string | null
+
+  /**
+   * The booking mirrored into the LFF Accommodation platform when the linked
+   * accommodation lives there. `null` for local tiers or until the push runs.
+   */
+  accommodationBookingCode: string | null
+  accommodationBookingStatus: string | null
+  accommodationSyncedAt: Date | null
+  accommodationSyncError: string | null
 }
 
 const companionSchema = new Schema<ICompanion>(
@@ -270,6 +320,11 @@ const delegateSchema = new Schema<IDelegate>(
     customFields: { type: Schema.Types.Mixed, default: {} },
     confirmedAt: { type: Date, default: null },
     statusToken: { type: String, default: null },
+
+    accommodationBookingCode: { type: String, default: null },
+    accommodationBookingStatus: { type: String, default: null },
+    accommodationSyncedAt: { type: Date, default: null },
+    accommodationSyncError: { type: String, default: null },
   },
   { timestamps: true }
 )
@@ -316,9 +371,16 @@ export interface IBooking extends Timestamps {
   delegateId: Types.ObjectId
   accommodationId: Types.ObjectId
   beds: number
+  /** The party's beds split by gender — drives room segregation. */
+  bedsMale: number
+  bedsFemale: number
   unitPrice: number
   amount: number
   status: "held" | "confirmed" | "released"
+  /** Booking reference and status from the LFF Accommodation platform. */
+  externalId: string | null
+  externalCode: string | null
+  externalStatus: string | null
 }
 
 const bookingSchema = new Schema<IBooking>(
@@ -326,15 +388,24 @@ const bookingSchema = new Schema<IBooking>(
     delegateId: { type: Schema.Types.ObjectId, ref: "Delegate", required: true },
     accommodationId: { type: Schema.Types.ObjectId, ref: "Accommodation", required: true },
     beds: { type: Number, default: 1, min: 1 },
+    bedsMale: { type: Number, default: 0, min: 0 },
+    bedsFemale: { type: Number, default: 0, min: 0 },
     unitPrice: { type: Number, required: true, min: 0 },
     amount: { type: Number, required: true, min: 0 },
     status: { type: String, enum: ["held", "confirmed", "released"], default: "held" },
+    externalId: { type: String, default: null },
+    externalCode: { type: String, default: null },
+    externalStatus: { type: String, default: null },
   },
   { timestamps: true }
 )
 
 bookingSchema.index({ delegateId: 1 })
 bookingSchema.index({ accommodationId: 1, status: 1 })
+bookingSchema.index(
+  { externalCode: 1 },
+  { unique: true, partialFilterExpression: { externalCode: { $type: "string" } } }
+)
 
 export const BookingModel = model<IBooking>("Booking", bookingSchema)
 
@@ -757,3 +828,163 @@ const formDefinitionSchema = new Schema<IFormDefinition>(
 )
 
 export const FormDefinitionModel = model<IFormDefinition>("FormDefinition", formDefinitionSchema)
+
+// ── Setting ──────────────────────────────────────────────────────────
+// Small keyed configuration documents (accommodation integration, bot persona).
+// One document per key so unrelated settings never overwrite each other.
+
+export interface ISetting extends Timestamps {
+  _id: Types.ObjectId
+  key: string
+  value: Record<string, unknown>
+}
+
+const settingSchema = new Schema<ISetting>(
+  {
+    key: { type: String, required: true, unique: true, trim: true },
+    value: { type: Schema.Types.Mixed, default: {} },
+  },
+  { timestamps: true }
+)
+
+export const SettingModel = model<ISetting>("Setting", settingSchema)
+
+// ── WhatsApp ─────────────────────────────────────────────────────────
+// One contact per phone number, one conversation per contact, and every
+// message kept so an admin can read the history and take over.
+
+export interface IWhatsAppContact extends Timestamps {
+  _id: Types.ObjectId
+  /** Meta wa_id: digits only, no plus. */
+  waId: string
+  name: string
+  /** The delegate this number belongs to, matched on WhatsApp/phone. */
+  delegateId: Types.ObjectId | null
+  lastInboundAt: Date | null
+}
+
+const whatsappContactSchema = new Schema<IWhatsAppContact>(
+  {
+    waId: { type: String, required: true, unique: true, trim: true },
+    name: { type: String, default: "", trim: true },
+    delegateId: { type: Schema.Types.ObjectId, ref: "Delegate", default: null },
+    lastInboundAt: { type: Date, default: null },
+  },
+  { timestamps: true }
+)
+
+whatsappContactSchema.index({ delegateId: 1 })
+
+export const WhatsAppContactModel = model<IWhatsAppContact>(
+  "WhatsAppContact",
+  whatsappContactSchema
+)
+
+export const CONVERSATION_STATUSES = ["bot", "human", "closed"] as const
+export type ConversationStatus = (typeof CONVERSATION_STATUSES)[number]
+
+export interface IWhatsAppConversation extends Timestamps {
+  _id: Types.ObjectId
+  contactId: Types.ObjectId
+  /** `bot` answers automatically; `human` means an admin took over and the bot stays quiet. */
+  status: ConversationStatus
+  assignedUserId: Types.ObjectId | null
+  lastMessageAt: Date
+  lastMessagePreview: string
+  unreadCount: number
+}
+
+const whatsappConversationSchema = new Schema<IWhatsAppConversation>(
+  {
+    contactId: { type: Schema.Types.ObjectId, ref: "WhatsAppContact", required: true },
+    status: { type: String, enum: CONVERSATION_STATUSES, default: "bot" },
+    assignedUserId: { type: Schema.Types.ObjectId, ref: "User", default: null },
+    lastMessageAt: { type: Date, default: () => new Date() },
+    lastMessagePreview: { type: String, default: "", trim: true },
+    unreadCount: { type: Number, default: 0, min: 0 },
+  },
+  { timestamps: true }
+)
+
+// One live conversation per contact. Closed threads still exist for history,
+// so uniqueness only applies to the non-closed ones.
+whatsappConversationSchema.index({ lastMessageAt: -1 })
+whatsappConversationSchema.index({ status: 1, lastMessageAt: -1 })
+
+export const WhatsAppConversationModel = model<IWhatsAppConversation>(
+  "WhatsAppConversation",
+  whatsappConversationSchema
+)
+
+export interface IWhatsAppMessage extends Timestamps {
+  _id: Types.ObjectId
+  conversationId: Types.ObjectId
+  contactId: Types.ObjectId
+  direction: "in" | "out"
+  body: string
+  /** Meta message id, used to dedupe webhook retries. */
+  waMessageId: string | null
+  /** Set when a staff member typed the reply rather than the bot. */
+  senderUserId: Types.ObjectId | null
+  aiGenerated: boolean
+  status: "received" | "queued" | "sent" | "delivered" | "read" | "failed"
+  error: string | null
+}
+
+const whatsappMessageSchema = new Schema<IWhatsAppMessage>(
+  {
+    conversationId: { type: Schema.Types.ObjectId, ref: "WhatsAppConversation", required: true },
+    contactId: { type: Schema.Types.ObjectId, ref: "WhatsAppContact", required: true },
+    direction: { type: String, enum: ["in", "out"], required: true },
+    body: { type: String, default: "" },
+    waMessageId: { type: String, default: null },
+    senderUserId: { type: Schema.Types.ObjectId, ref: "User", default: null },
+    aiGenerated: { type: Boolean, default: false },
+    status: {
+      type: String,
+      enum: ["received", "queued", "sent", "delivered", "read", "failed"],
+      default: "received",
+    },
+    error: { type: String, default: null },
+  },
+  { timestamps: true }
+)
+
+whatsappMessageSchema.index({ conversationId: 1, createdAt: 1 })
+whatsappMessageSchema.index(
+  { waMessageId: 1 },
+  { unique: true, partialFilterExpression: { waMessageId: { $type: "string" } } }
+)
+
+export const WhatsAppMessageModel = model<IWhatsAppMessage>(
+  "WhatsAppMessage",
+  whatsappMessageSchema
+)
+
+// ── Bot knowledge ────────────────────────────────────────────────────
+// What the WhatsApp bot is allowed to answer from. Plain text on purpose:
+// the whole active set is small enough to include in one prompt.
+
+export interface IBotKnowledge extends Timestamps {
+  _id: Types.ObjectId
+  title: string
+  content: string
+  category: string
+  isActive: boolean
+  updatedByUserId: Types.ObjectId | null
+}
+
+const botKnowledgeSchema = new Schema<IBotKnowledge>(
+  {
+    title: { type: String, required: true, trim: true },
+    content: { type: String, required: true },
+    category: { type: String, default: "General", trim: true },
+    isActive: { type: Boolean, default: true },
+    updatedByUserId: { type: Schema.Types.ObjectId, ref: "User", default: null },
+  },
+  { timestamps: true }
+)
+
+botKnowledgeSchema.index({ isActive: 1, category: 1 })
+
+export const BotKnowledgeModel = model<IBotKnowledge>("BotKnowledge", botKnowledgeSchema)
