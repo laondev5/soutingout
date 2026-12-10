@@ -159,7 +159,7 @@ export function AccommodationIntegrationPanel({
           <ol className="list-decimal space-y-1 pl-5 text-sm text-muted-foreground">
             <li>In LFF Accommodation, open your Sorting Out event and click “Generate integration API”.</li>
             <li>Paste the server URL, API key and event id below, then press Test connection.</li>
-            <li>Save, then Sync now. Rooms and prices arrive read-only; codes and visibility stay editable here.</li>
+            <li>Save, then Sync now. This event&apos;s rooms arrive linked; availability refreshes from the platform, while names, prices and details are edited here.</li>
           </ol>
 
           <div className="grid gap-4 sm:grid-cols-2">

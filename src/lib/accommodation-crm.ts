@@ -15,10 +15,11 @@ import { open, seal } from "@/lib/secret-box"
  *
  * The sorting-out CRM keeps its own accommodation rows so registration can be
  * priced and bed-counted exactly as before. Rows mirrored from the booking
- * platform carry `source: "accommodation_crm"` and are read-only here: the
- * platform owns the name, price and unit count. When a delegate's payment is
- * confirmed, the booking is pushed to the platform so its admin dashboard gets
- * the same booking, its occupancy updates, and its staff are notified.
+ * platform carry `source: "accommodation_crm"` and stay editable here — the
+ * CRM owns the name, price and details, while the platform supplies the link
+ * and live availability. When a delegate's payment is confirmed, the booking
+ * is pushed to the platform so its admin dashboard gets the same booking, its
+ * occupancy updates, and its staff are notified.
  */
 
 const INTEGRATION_KEY = "accommodation.integration"
@@ -260,9 +261,9 @@ export type SyncResult = {
 }
 
 /**
- * Mirror the event's catalogue into local accommodation rows. Names and unit
- * counts are overwritten from the platform; prices, the pricing mode, the code
- * prefix and the show/hide flag stay under local control.
+ * Mirror the event's catalogue into local accommodation rows. The platform
+ * supplies the link and live availability; the catalogue itself — name, price,
+ * details, photos, beds — stays under CRM control once a row exists.
  */
 export async function syncAccommodationsFromCrm(actorUserId?: string | null): Promise<SyncResult> {
   const { catalog } = await fetchEventCatalog()
@@ -289,7 +290,7 @@ export async function syncAccommodationsFromCrm(actorUserId?: string | null): Pr
     const capacity = Math.max(1, item.capacity || 1)
     const totalUnits = Math.max(1, item.totalUnits || 1)
 
-    // The CRM's own prices are authoritative once a row exists; the platform
+    // The CRM's own catalogue is authoritative once a row exists; the platform
     // supplies pricing only for rows it introduces.
     const platformPricing = {
       pricePerPerson,
@@ -297,7 +298,19 @@ export async function syncAccommodationsFromCrm(actorUserId?: string | null): Pr
       isFree: pricePerPerson === 0,
     }
 
-    const shared = {
+    const inventory = {
+      source: "accommodation_crm" as const,
+      externalId: item.id,
+      externalEventId: catalog.event.id,
+      externalPricePerDay: item.pricePerDay,
+      externalTotalUnits: totalUnits,
+      externalUnitsLeft: item.unitsLeft,
+      externalMaleBedsLeft: typeof item.maleBedsLeft === "number" ? item.maleBedsLeft : null,
+      externalFemaleBedsLeft: typeof item.femaleBedsLeft === "number" ? item.femaleBedsLeft : null,
+      externalSyncedAt: new Date(),
+    }
+
+    const catalogue = {
       name: item.name,
       description: item.description ?? "",
       capacityPerUnit: capacity,
@@ -310,24 +323,16 @@ export async function syncAccommodationsFromCrm(actorUserId?: string | null): Pr
         .filter((url) => typeof url === "string" && url.length > 0)
         .slice(0, 5)
         .map((url) => ({ url, publicId: `external:${item.id}` })),
-      source: "accommodation_crm" as const,
-      externalId: item.id,
-      externalEventId: catalog.event.id,
-      externalPricePerDay: item.pricePerDay,
-      externalTotalUnits: totalUnits,
-      externalUnitsLeft: item.unitsLeft,
-      externalMaleBedsLeft: typeof item.maleBedsLeft === "number" ? item.maleBedsLeft : null,
-      externalFemaleBedsLeft: typeof item.femaleBedsLeft === "number" ? item.femaleBedsLeft : null,
-      externalSyncedAt: new Date(),
     }
 
     if (existing) {
-      existing.set(shared)
+      existing.set(inventory)
       await existing.save()
       updated++
     } else {
       await AccommodationModel.create({
-        ...shared,
+        ...inventory,
+        ...catalogue,
         ...platformPricing,
         codePrefix: await uniquePrefix(item.name),
         isActive: true,

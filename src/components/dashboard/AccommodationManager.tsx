@@ -253,6 +253,11 @@ export function AccommodationManager({
                     <span className="block text-xs text-muted-foreground">
                       {row.bedsAvailable} left
                     </span>
+                    {row.source === "accommodation_crm" && row.externalTotalUnits !== null ? (
+                      <span className="block text-xs text-muted-foreground">
+                        Platform: {row.externalUnitsLeft} of {row.externalTotalUnits} units
+                      </span>
+                    ) : null}
                   </TableCell>
                   <TableCell className="hidden lg:table-cell">
                     {!row.isActive ? (
@@ -350,6 +355,11 @@ export function AccommodationManager({
                       style={{ width: `${Math.min(100, pct)}%` }}
                     />
                   </div>
+                  {row.source === "accommodation_crm" && row.externalTotalUnits !== null ? (
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      Platform: {row.externalUnitsLeft} of {row.externalTotalUnits} units left
+                    </p>
+                  ) : null}
                 </div>
 
                 <div className="flex flex-wrap gap-2 pt-1">
@@ -403,9 +413,8 @@ export function AccommodationManager({
             <div className="space-y-4">
               {draft.source === "accommodation_crm" ? (
                 <p className="rounded-lg border border-dashed p-3 text-sm text-muted-foreground">
-                  Synced from LFF Accommodation. Name, price, photos and unit counts are edited in
-                  that dashboard and arrive here on the next sync — only the code prefix, sort order
-                  and visibility can change here.
+                  Linked to LFF Accommodation. Everything on this form is managed here; the
+                  platform only reports how many units are still available.
                 </p>
               ) : null}
 
@@ -415,7 +424,6 @@ export function AccommodationManager({
                   <Input
                     id="acc-name"
                     value={draft.name}
-                    disabled={draft.source === "accommodation_crm"}
                     onChange={(e) => setDraft({ ...draft, name: e.target.value })}
                     placeholder="General hostel"
                   />
@@ -440,7 +448,6 @@ export function AccommodationManager({
                 <Textarea
                   id="acc-description"
                   value={draft.description}
-                  disabled={draft.source === "accommodation_crm"}
                   onChange={(e) => setDraft({ ...draft, description: e.target.value })}
                   rows={2}
                   placeholder="Shared rooms, bunk beds, communal bathrooms."
@@ -450,7 +457,6 @@ export function AccommodationManager({
               <label className="flex items-center gap-2 text-sm">
                 <Checkbox
                   checked={draft.isFree}
-                  disabled={draft.source === "accommodation_crm"}
                   onCheckedChange={(checked) => setDraft({ ...draft, isFree: checked === true })}
                 />
                 This accommodation is free
@@ -464,7 +470,6 @@ export function AccommodationManager({
                       id="acc-price"
                       type="number"
                       min={0}
-                      disabled={draft.source === "accommodation_crm"}
                       value={draft.pricePerPerson}
                       onChange={(e) => setDraft({ ...draft, pricePerPerson: e.target.value })}
                       placeholder="35000"
@@ -475,11 +480,10 @@ export function AccommodationManager({
                     <select
                       id="acc-mode"
                       value={draft.pricingMode}
-                      disabled={draft.source === "accommodation_crm"}
                       onChange={(e) =>
                         setDraft({ ...draft, pricingMode: e.target.value as PricingMode })
                       }
-                      className="h-9 w-full rounded-md border bg-transparent px-3 text-sm disabled:opacity-50"
+                      className="h-9 w-full rounded-md border bg-transparent px-3 text-sm"
                     >
                       {PRICING_MODES.map((mode) => (
                         <option key={mode} value={mode}>
@@ -501,7 +505,6 @@ export function AccommodationManager({
                     id="acc-beds"
                     type="number"
                     min={0}
-                    disabled={draft.source === "accommodation_crm"}
                     value={draft.totalBeds}
                     onChange={(e) => setDraft({ ...draft, totalBeds: e.target.value })}
                     placeholder="120"
@@ -513,7 +516,6 @@ export function AccommodationManager({
                     id="acc-capacity"
                     type="number"
                     min={1}
-                    disabled={draft.source === "accommodation_crm"}
                     value={draft.capacityPerUnit}
                     onChange={(e) => setDraft({ ...draft, capacityPerUnit: e.target.value })}
                   />
@@ -529,7 +531,7 @@ export function AccommodationManager({
                 </div>
               </div>
 
-              {uploadsEnabled && draft.source !== "accommodation_crm" ? (
+              {uploadsEnabled ? (
                 <div className="space-y-1.5">
                   <Label>Photos</Label>
                   <ImageUploader
