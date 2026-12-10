@@ -46,13 +46,11 @@ const BLANK: Draft = { title: "", content: "", category: "General", isActive: tr
 export function BotSettingsClient({
   initialSettings,
   initialEntries,
-  configured,
-  llmConfigured,
+  connected,
 }: {
   initialSettings: BotSettings
   initialEntries: KnowledgeEntry[]
-  configured: boolean
-  llmConfigured: boolean
+  connected: boolean
 }) {
   const [settings, setSettings] = useState(initialSettings)
   const [entries, setEntries] = useState(initialEntries)
@@ -136,11 +134,10 @@ export function BotSettingsClient({
         </p>
       </div>
 
-      {!configured || !llmConfigured ? (
+      {!connected ? (
         <p className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-200">
-          {!configured
-            ? "WhatsApp credentials are missing on this deployment, so the bot cannot send or receive."
-            : "No language model key (GEMINI_API_KEY or GROQ_API_KEY) is set, so the bot cannot generate replies."}
+          The bot service is not connected yet. Save its URL and admin key above — until then these
+          settings and entries stay in the CRM and never reach WhatsApp.
         </p>
       ) : null}
 

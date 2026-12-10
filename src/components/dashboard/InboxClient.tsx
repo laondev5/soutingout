@@ -142,15 +142,13 @@ const CHANNEL = "dashboard"
 
 export function InboxClient({
   initialConversations,
-  configured,
-  llmConfigured,
+  connected,
   canManage,
   pusherKey,
   cluster,
 }: {
   initialConversations: ConversationSummary[]
-  configured: boolean
-  llmConfigured: boolean
+  connected: boolean
   canManage: boolean
   pusherKey: string | null
   cluster: string | null
@@ -185,7 +183,6 @@ export function InboxClient({
     if (result.ok) setThread(result.thread)
   }, [])
 
-  // Bring in the first chat on a wide screen, like WhatsApp Web does.
   // Opening (or switching to) a conversation: load it and clear the badge.
   useEffect(() => {
     if (!selectedId) return
@@ -379,17 +376,10 @@ export function InboxClient({
     <div className="flex h-[calc(100dvh-9rem)] min-h-[540px] flex-col gap-2 lg:h-[calc(100dvh-5.5rem)]">
       <h1 className="sr-only">WhatsApp inbox</h1>
 
-      {!configured ? (
+      {!connected ? (
         <p className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-200">
-          WhatsApp is not configured on this deployment, so messages cannot be sent or received yet.
-          Add WHATSAPP_ACCESS_TOKEN, WHATSAPP_PHONE_NUMBER_ID and the app secret.
-        </p>
-      ) : null}
-
-      {configured && !llmConfigured ? (
-        <p className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-200">
-          No language model key is set, so the bot cannot answer on its own — incoming chats still
-          arrive here for the team.
+          The WhatsApp bot service is not connected yet. Add its URL and admin key on the Bot page
+          so chats can be listed and answered here.
         </p>
       ) : null}
 

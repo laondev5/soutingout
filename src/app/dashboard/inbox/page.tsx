@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation"
 import { requireRole, can } from "@/lib/permissions"
-import { isLlmConfigured, isWhatsAppConfigured } from "@/lib/whatsapp"
+import { getBotConnection } from "@/lib/whatsapp-bot"
 import { pusherClientConfig } from "@/lib/pusher"
 import { listConversations } from "@/actions/whatsapp.actions"
 import { InboxClient } from "@/components/dashboard/InboxClient"
@@ -17,8 +17,7 @@ export default async function InboxPage() {
   return (
     <InboxClient
       initialConversations={initial.ok ? initial.conversations : []}
-      configured={isWhatsAppConfigured()}
-      llmConfigured={isLlmConfigured()}
+      connected={Boolean(await getBotConnection())}
       canManage={can(user, "inbox.manage")}
       {...pusherClientConfig()}
     />
