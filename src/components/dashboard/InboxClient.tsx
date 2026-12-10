@@ -675,7 +675,7 @@ export function InboxClient({
                   onScroll={onScroll}
                   className="absolute inset-0 overflow-y-auto px-3 py-3 sm:px-6"
                 >
-                  <div className="mx-auto flex max-w-3xl flex-col gap-1">
+                  <div className="flex w-full flex-col gap-1">
                     {grouped.map((row) =>
                       row.kind === "day" ? (
                         <div key={row.key} className="my-2 flex justify-center">
