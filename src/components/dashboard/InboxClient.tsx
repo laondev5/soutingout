@@ -158,6 +158,7 @@ export function InboxClient({
   const [conversations, setConversations] = useState(initialConversations)
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [thread, setThread] = useState<ThreadView | null>(null)
+  const [threadError, setThreadError] = useState<string | null>(null)
   const [reply, setReply] = useState("")
   const [pending, startTransition] = useTransition()
   const [sending, setSending] = useState(false)
@@ -180,30 +181,40 @@ export function InboxClient({
 
   const refreshThread = useCallback(async (id: string) => {
     const result = await getThread(id)
-    if (result.ok) setThread(result.thread)
+    if (result.ok) {
+      setThread(result.thread)
+      setThreadError(null)
+    }
+  }, [])
+
+  const loadSeq = useRef(0)
+
+  /** Load a conversation from the start, reporting failures instead of spinning. */
+  const loadThread = useCallback(async (id: string) => {
+    const seq = ++loadSeq.current
+    const result = await getThread(id)
+    if (seq !== loadSeq.current) return
+    if (!result.ok) {
+      setThread(null)
+      setThreadError(result.error || "Could not load this conversation.")
+      return
+    }
+    setThread(result.thread)
+    await markConversationRead(id)
+    if (seq !== loadSeq.current) return
+    setConversations((current) =>
+      current.map((c) => (c.id === id ? { ...c, unreadCount: 0 } : c))
+    )
   }, [])
 
   // Opening (or switching to) a conversation: load it and clear the badge.
   useEffect(() => {
     if (!selectedId) return
-    let cancelled = false
     nearBottomRef.current = true
-
     void (async () => {
-      const result = await getThread(selectedId)
-      if (cancelled || !result.ok) return
-      setThread(result.thread)
-      await markConversationRead(selectedId)
-      if (cancelled) return
-      setConversations((current) =>
-        current.map((c) => (c.id === selectedId ? { ...c, unreadCount: 0 } : c))
-      )
+      await loadThread(selectedId)
     })()
-
-    return () => {
-      cancelled = true
-    }
-  }, [selectedId])
+  }, [selectedId, loadThread])
 
   // Live updates from the webhook, through Pusher. The webhook writes the
   // message to Mongo and publishes here, so this is the same pipeline.
@@ -467,6 +478,7 @@ export function InboxClient({
                   type="button"
                   onClick={() => {
                     setThread(null)
+                    setThreadError(null)
                     setSelectedId(conversation.id)
                   }}
                   className={cn(
@@ -550,7 +562,24 @@ export function InboxClient({
           {!selected || !thread ? (
             <div className="flex flex-1 flex-col items-center justify-center gap-3 border-b-[6px] border-[#00a884] px-8 text-center">
               {selected ? (
-                <Loader2 className="size-7 animate-spin text-[#8696a0]" />
+                threadError ? (
+                  <div className="flex max-w-sm flex-col items-center gap-3">
+                    <AlertCircle className="size-10 text-[#e17076]" />
+                    <p className="text-sm text-[#667781] dark:text-[#8696a0]">{threadError}</p>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setThreadError(null)
+                        void loadThread(selected.id)
+                      }}
+                      className="rounded-full bg-[#00a884] px-5 py-2 text-sm font-medium text-white hover:bg-[#029676]"
+                    >
+                      Try again
+                    </button>
+                  </div>
+                ) : (
+                  <Loader2 className="size-7 animate-spin text-[#8696a0]" />
+                )
               ) : (
                 <>
                   <span className="flex size-24 items-center justify-center rounded-full bg-white/70 dark:bg-[#202c33]">
