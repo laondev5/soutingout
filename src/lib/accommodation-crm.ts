@@ -260,9 +260,9 @@ export type SyncResult = {
 }
 
 /**
- * Mirror the event's catalogue into local accommodation rows. Names, prices
- * and unit counts are overwritten from the platform; the code prefix and the
- * show/hide flag stay under local control.
+ * Mirror the event's catalogue into local accommodation rows. Names and unit
+ * counts are overwritten from the platform; prices, the pricing mode, the code
+ * prefix and the show/hide flag stay under local control.
  */
 export async function syncAccommodationsFromCrm(actorUserId?: string | null): Promise<SyncResult> {
   const { catalog } = await fetchEventCatalog()
@@ -289,12 +289,17 @@ export async function syncAccommodationsFromCrm(actorUserId?: string | null): Pr
     const capacity = Math.max(1, item.capacity || 1)
     const totalUnits = Math.max(1, item.totalUnits || 1)
 
-    const shared = {
-      name: item.name,
-      description: item.description ?? "",
+    // The CRM's own prices are authoritative once a row exists; the platform
+    // supplies pricing only for rows it introduces.
+    const platformPricing = {
       pricePerPerson,
       pricingMode: pricingModeFor(item),
       isFree: pricePerPerson === 0,
+    }
+
+    const shared = {
+      name: item.name,
+      description: item.description ?? "",
       capacityPerUnit: capacity,
       genderPolicy:
         item.genderPolicy === "male_only" || item.genderPolicy === "female_only"
@@ -323,6 +328,7 @@ export async function syncAccommodationsFromCrm(actorUserId?: string | null): Pr
     } else {
       await AccommodationModel.create({
         ...shared,
+        ...platformPricing,
         codePrefix: await uniquePrefix(item.name),
         isActive: true,
         sortOrder: 0,
